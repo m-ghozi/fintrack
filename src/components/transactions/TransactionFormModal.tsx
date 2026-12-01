@@ -41,7 +41,11 @@ const transactionSchema = z
       message: 'Rekening tujuan transfer harus berbeda dengan rekening asal',
       path: ['toAccountId'],
     }
-  );
+  )
+  .refine((data) => data.type === 'transfer' || !!data.categoryId, {
+    message: 'Kategori wajib dipilih',
+    path: ['categoryId'],
+  });
 
 type TransactionFormData = z.infer<typeof transactionSchema>;
 
@@ -270,13 +274,18 @@ export const TransactionFormModal: React.FC<TransactionFormModalProps> = ({
         ) : (
           <div>
             <label className="block text-xs font-medium text-zinc-700 dark:text-zinc-300 mb-1">
-              Kategori
+              Kategori *
             </label>
             <select
               {...register('categoryId')}
-              className="flex h-9 w-full rounded-lg border border-zinc-200 dark:border-zinc-800 bg-white dark:bg-zinc-900 px-3 py-1 text-xs text-zinc-900 dark:text-zinc-100 shadow-sm focus:outline-none focus:ring-2 focus:ring-emerald-500"
+              className={cn(
+                'flex h-9 w-full rounded-lg border bg-white dark:bg-zinc-900 px-3 py-1 text-xs text-zinc-900 dark:text-zinc-100 shadow-sm focus:outline-none focus:ring-2 focus:ring-emerald-500',
+                errors.categoryId
+                  ? 'border-rose-400 dark:border-rose-700'
+                  : 'border-zinc-200 dark:border-zinc-800'
+              )}
             >
-              <option value="">Pilih Kategori (Opsional)</option>
+              <option value="">Pilih Kategori</option>
               {filteredCategories?.map((cat) =>
                 cat.subcategories && cat.subcategories.length > 0 ? (
                   <optgroup key={cat.id} label={cat.name}>
@@ -293,6 +302,9 @@ export const TransactionFormModal: React.FC<TransactionFormModalProps> = ({
                 )
               )}
             </select>
+            {errors.categoryId && (
+              <p className="mt-1 text-xs text-rose-500">{errors.categoryId.message}</p>
+            )}
           </div>
         )}
 

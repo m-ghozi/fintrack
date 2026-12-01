@@ -27,6 +27,7 @@ export const QuickTransactionModal: React.FC<QuickTransactionModalProps> = ({
 }) => {
   const [inputText, setInputText] = useState('');
   const [selectedAccountId, setSelectedAccountId] = useState('');
+  const [selectedCategoryId, setSelectedCategoryId] = useState('');
 
   const { data: accounts } = useAccounts();
   const { data: categories } = useCategories();
@@ -52,8 +53,23 @@ export const QuickTransactionModal: React.FC<QuickTransactionModalProps> = ({
     return cat?.id;
   }, [parsedDraft, categories]);
 
+  // Keep the category selection in sync with the parsed suggestion.
+  React.useEffect(() => {
+    setSelectedCategoryId(matchedCategoryId ?? '');
+  }, [matchedCategoryId]);
+
+  const filteredCategories = useMemo(
+    () => categories?.filter((c) => c.type === parsedDraft?.type),
+    [categories, parsedDraft?.type]
+  );
+
+  const categoryRequired = parsedDraft?.type !== 'transfer';
+  const hasCategory = !categoryRequired || Boolean(selectedCategoryId);
+  const canConfirm =
+    !!parsedDraft && parsedDraft.amount > 0 && !!selectedAccountId && hasCategory;
+
   const handleConfirm = async () => {
-    if (!parsedDraft || parsedDraft.amount <= 0 || !selectedAccountId) return;
+    if (!canConfirm || !parsedDraft) return;
 
     try {
       await createMutation.mutateAsync({
@@ -61,7 +77,7 @@ export const QuickTransactionModal: React.FC<QuickTransactionModalProps> = ({
         amount: parsedDraft.amount,
         date: new Date().toISOString().slice(0, 10),
         accountId: selectedAccountId,
-        categoryId: matchedCategoryId,
+        categoryId: selectedCategoryId || undefined,
         description: parsedDraft.description,
         notes: `Input cepat: "${parsedDraft.rawInput}"`,
       });
@@ -167,22 +183,61 @@ export const QuickTransactionModal: React.FC<QuickTransactionModalProps> = ({
               </div>
             </div>
 
-            {/* Target Account selector */}
-            <div className="pt-2 border-t border-zinc-200/60 dark:border-zinc-800">
-              <label className="block text-[11px] font-medium text-zinc-500 mb-1">
-                Gunakan Rekening:
-              </label>
-              <select
-                value={selectedAccountId}
-                onChange={(e) => setSelectedAccountId(e.target.value)}
-                className="w-full h-8 rounded-md border border-zinc-200 dark:border-zinc-800 bg-white dark:bg-zinc-900 px-2 text-xs text-zinc-900 dark:text-zinc-100"
-              >
-                {accounts?.map((acc) => (
-                  <option key={acc.id} value={acc.id}>
-                    {acc.name} (Saldo: {formatCurrency(acc.currentBalance)})
-                  </option>
-                ))}
-              </select>
+            {/* Target Account & Category selectors */}
+            <div className="pt-2 border-t border-zinc-200/60 dark:border-zinc-800 space-y-2">
+              <div>
+                <label className="block text-[11px] font-medium text-zinc-500 mb-1">
+                  Gunakan Rekening:
+                </label>
+                <select
+                  value={selectedAccountId}
+                  onChange={(e) => setSelectedAccountId(e.target.value)}
+                  className="w-full h-8 rounded-md border border-zinc-200 dark:border-zinc-800 bg-white dark:bg-zinc-900 px-2 text-xs text-zinc-900 dark:text-zinc-100"
+                >
+                  {accounts?.map((acc) => (
+                    <option key={acc.id} value={acc.id}>
+                      {acc.name} (Saldo: {formatCurrency(acc.currentBalance)})
+                    </option>
+                  ))}
+                </select>
+              </div>
+
+              {categoryRequired && (
+                <div>
+                  <label className="block text-[11px] font-medium text-zinc-500 mb-1">
+                    Kategori: <span className="text-rose-500">*</span>
+                  </label>
+                  <select
+                    value={selectedCategoryId}
+                    onChange={(e) => setSelectedCategoryId(e.target.value)}
+                    className={`w-full h-8 rounded-md border bg-white dark:bg-zinc-900 px-2 text-xs text-zinc-900 dark:text-zinc-100 ${
+                      selectedCategoryId
+                        ? 'border-zinc-200 dark:border-zinc-800'
+                        : 'border-rose-400 dark:border-rose-700'
+                    }`}
+                  >
+                    <option value="">Pilih Kategori</option>
+                    {filteredCategories?.map((cat) =>
+                      cat.subcategories && cat.subcategories.length > 0 ? (
+                        <optgroup key={cat.id} label={cat.name}>
+                          {cat.subcategories.map((sub) => (
+                            <option key={sub.id} value={sub.id}>
+                              {sub.name}
+                            </option>
+                          ))}
+                        </optgroup>
+                      ) : (
+                        <option key={cat.id} value={cat.id}>
+                          {cat.name}
+                        </option>
+                      )
+                    )}
+                  </select>
+                  {!selectedCategoryId && (
+                    <p className="mt-1 text-[11px] text-rose-500">Kategori wajib dipilih</p>
+                  )}
+                </div>
+              )}
             </div>
           </div>
         ) : inputText.trim() ? (
@@ -199,7 +254,7 @@ export const QuickTransactionModal: React.FC<QuickTransactionModalProps> = ({
         </Button>
         <Button
           onClick={handleConfirm}
-          disabled={!parsedDraft || parsedDraft.amount <= 0 || !selectedAccountId}
+          disabled={!canConfirm}
           isLoading={createMutation.isPending}
           className="gap-1.5"
         >
