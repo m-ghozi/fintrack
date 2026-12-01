@@ -15,7 +15,6 @@ import { SavingsModule } from './savings/savings.module';
 import { DebtsModule } from './debts/debts.module';
 import { RecurringModule } from './recurring/recurring.module';
 import { ReportsModule } from './reports/reports.module';
-import { NotificationsModule } from './notifications/notifications.module';
 
 @Module({
   imports: [
@@ -35,7 +34,6 @@ import { NotificationsModule } from './notifications/notifications.module';
     DebtsModule,
     RecurringModule,
     ReportsModule,
-    NotificationsModule,
   ],
   providers: [
     { provide: APP_GUARD, useClass: ThrottlerGuard },

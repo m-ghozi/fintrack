@@ -11,7 +11,6 @@ export type AppRoute =
   | '/recurring'
   | '/reports'
   | '/financial-planning'
-  | '/notifications'
   | '/settings'
   | '/login';
 
@@ -40,7 +39,6 @@ function normalizePath(path: string): AppRoute {
     '/recurring',
     '/reports',
     '/financial-planning',
-    '/notifications',
     '/settings',
     '/login',
   ];

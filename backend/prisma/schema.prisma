@@ -70,7 +70,6 @@ model User {
   debts                Debt[]
   debtPayments         DebtPayment[]
   recurrings           Recurring[]
-  notifications        Notification[]
 }
 
 model Account {
@@ -276,17 +275,3 @@ model Recurring {
   @@index([categoryId])
 }
 
-model Notification {
-  id        String   @id @default(cuid())
-  userId    String
-  user      User     @relation(fields: [userId], references: [id], onDelete: Cascade)
-  type      String
-  title     String
-  message   String
-  link      String?
-  isRead    Boolean  @default(false)
-  createdAt DateTime @default(now())
-
-  @@index([userId, isRead])
-  @@index([userId, createdAt(sort: Desc)])
-}

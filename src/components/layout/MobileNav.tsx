@@ -16,7 +16,6 @@ import {
   CalendarCheck2,
   Tag,
   Settings,
-  Bell,
 } from 'lucide-react';
 
 interface MobileNavProps {
@@ -55,7 +54,6 @@ export const MobileNav: React.FC<MobileNavProps> = ({
     { title: 'Laporan & Net Worth', href: '/reports', icon: <BarChart3 className="h-4 w-4" /> },
     { title: 'Financial Planning', href: '/financial-planning', icon: <CalendarCheck2 className="h-4 w-4" /> },
     { title: 'Kategori', href: '/categories', icon: <Tag className="h-4 w-4" /> },
-    { title: 'Notifikasi', href: '/notifications', icon: <Bell className="h-4 w-4" /> },
     { title: 'Pengaturan', href: '/settings', icon: <Settings className="h-4 w-4" /> },
   ];
 

@@ -8,4 +8,3 @@ export * from './debt';
 export * from './recurring';
 export * from './report';
 export * from './dashboard';
-export * from './notification';

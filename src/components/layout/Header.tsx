@@ -2,9 +2,8 @@ import React, { useState } from 'react';
 import { useRouter } from '@/src/lib/router';
 import { useBalancePrivacy } from '@/src/lib/privacy';
 import { useCurrentUser } from '@/src/hooks/useAuth';
-import { useNotifications } from '@/src/hooks/useNotifications';
 import { Button } from '@/src/components/ui/button';
-import { Eye, EyeOff, Bell, Plus, Zap, User } from 'lucide-react';
+import { Eye, EyeOff, Plus, Zap, User } from 'lucide-react';
 import { PWAInstallButton } from '@/src/components/shared/PWAInstallButton';
 
 interface HeaderProps {
@@ -19,8 +18,6 @@ export const Header: React.FC<HeaderProps> = ({
   const { pathname, navigate } = useRouter();
   const { isHidden, toggle: togglePrivacy } = useBalancePrivacy();
   const { data: user } = useCurrentUser();
-  const { data: notifications } = useNotifications();
-  const unreadCount = notifications?.filter((n) => !n.isRead).length || 0;
 
   const [showUserMenu, setShowUserMenu] = useState(false);
 
@@ -46,8 +43,6 @@ export const Header: React.FC<HeaderProps> = ({
         return 'Laporan & Net Worth';
       case '/financial-planning':
         return 'Perencanaan Finansial';
-      case '/notifications':
-        return 'Notifikasi';
       case '/settings':
         return 'Pengaturan';
       default:
@@ -125,18 +120,6 @@ export const Header: React.FC<HeaderProps> = ({
           <Plus className="h-4 w-4" />
           <span className="hidden xs:inline sm:inline">Transaksi</span>
         </Button>
-
-        {/* Notifications Icon */}
-        <button
-          onClick={() => navigate('/notifications')}
-          className="relative p-2 rounded-lg text-zinc-500 hover:text-zinc-800 hover:bg-zinc-100 dark:text-zinc-400 dark:hover:text-zinc-200 dark:hover:bg-zinc-800 transition cursor-pointer"
-          aria-label="Lihat notifikasi"
-        >
-          <Bell className="h-4 w-4" />
-          {unreadCount > 0 && (
-            <span className="absolute top-1.5 right-1.5 flex h-2 w-2 rounded-full bg-rose-500 animate-pulse" />
-          )}
-        </button>
 
         {/* User Profile Mini Menu */}
         <div className="relative">

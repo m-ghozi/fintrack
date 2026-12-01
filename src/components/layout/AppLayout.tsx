@@ -41,9 +41,6 @@ const ReportsView = lazy(() =>
 const FinancialPlanningView = lazy(() =>
   import('@/src/views/FinancialPlanningView').then((m) => ({ default: m.FinancialPlanningView })),
 );
-const NotificationsView = lazy(() =>
-  import('@/src/views/NotificationsView').then((m) => ({ default: m.NotificationsView })),
-);
 const SettingsView = lazy(() =>
   import('@/src/views/SettingsView').then((m) => ({ default: m.SettingsView })),
 );
@@ -110,8 +107,6 @@ export const AppLayout: React.FC = () => {
         return <ReportsView />;
       case '/financial-planning':
         return <FinancialPlanningView />;
-      case '/notifications':
-        return <NotificationsView />;
       case '/settings':
         return <SettingsView />;
       default:

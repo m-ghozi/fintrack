@@ -407,18 +407,6 @@ Seluruh interaksi frontend mengacu pada spesifikasi ini.
 
 ---
 
-## 11. Notifikasi (`/notifications`)
-
-### GET `/notifications`
-- Mengembalikan notifikasi terkini (maks 50). Server menyegarkan notifikasi
-  turunan (peringatan anggaran ≥ 80%, jatuh tempo hutang/piutang ≤ 7 hari,
-  transaksi berulang ≤ 3 hari) sebelum mengembalikan daftar.
-
-### PATCH `/notifications/:id/read`
-### POST `/notifications/read-all`
-
----
-
 ## 10. Dashboard & Laporan (`/dashboard`, `/reports`)
 
 ### GET `/dashboard`

@@ -6,7 +6,7 @@ import { CacheService } from '../cache/cache.service';
 /**
  * Global cache invalidation: after any successful mutating request (POST/
  * PATCH/DELETE), bump the requesting user's cache epoch so cached reads
- * (dashboard/reports/notifications) are refreshed on their next fetch.
+ * (dashboard/reports) are refreshed on their next fetch.
  */
 @Injectable()
 export class CacheBumpInterceptor implements NestInterceptor {

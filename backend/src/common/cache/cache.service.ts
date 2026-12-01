@@ -9,7 +9,7 @@ interface Entry {
  * Tiny in-process TTL cache (single pm2 fork, no Redis needed).
  *
  * Invalidation strategy: every user has a monotonically increasing "epoch".
- * Read endpoints (dashboard/reports/notifications) cache under keys that embed
+ * Read endpoints (dashboard/reports) cache under keys that embed
  * the current epoch, and a global interceptor bumps the epoch after any
  * successful non-GET request — so a write immediately invalidates that user's
  * cached reads without touching every service. Entries that are no longer

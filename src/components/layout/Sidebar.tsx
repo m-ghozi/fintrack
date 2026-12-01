@@ -12,12 +12,10 @@ import {
   Repeat,
   BarChart3,
   CalendarCheck2,
-  Bell,
   Settings,
   ShieldCheck,
   ChevronDown,
 } from 'lucide-react';
-import { useNotifications } from '@/src/hooks/useNotifications';
 import { PWAInstallButton } from '@/src/components/shared/PWAInstallButton';
 
 interface NavItem {
@@ -62,8 +60,6 @@ function persistCollapsedSections(state: Record<string, boolean>) {
 
 export const Sidebar: React.FC = () => {
   const { pathname, navigate } = useRouter();
-  const { data: notifications } = useNotifications();
-  const unreadCount = notifications?.filter((n) => !n.isRead).length || 0;
   const [collapsed, setCollapsed] = useState<Record<string, boolean>>(readCollapsedSections);
 
   const toggleSection = (id: string) => {
@@ -108,12 +104,11 @@ export const Sidebar: React.FC = () => {
         id: 'preferences',
         title: 'Preferensi',
         items: [
-          { title: 'Notifikasi', href: '/notifications', icon: <Bell className="h-4 w-4" />, badge: unreadCount },
           { title: 'Pengaturan', href: '/settings', icon: <Settings className="h-4 w-4" /> },
         ],
       },
     ],
-    [unreadCount]
+    []
   );
 
   // Auto-expand the section that contains the current route
