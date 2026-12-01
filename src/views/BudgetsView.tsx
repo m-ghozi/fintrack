@@ -10,6 +10,7 @@ import { CurrencyInput } from '@/src/components/shared/CurrencyInput';
 import { Progress } from '@/src/components/ui/progress';
 import { Badge } from '@/src/components/ui/badge';
 import { MoneyDisplay } from '@/src/components/shared/MoneyDisplay';
+import { getCurrentPeriod, formatPeriodLabel } from '@/src/lib/utils';
 import { Dialog, DialogHeader, DialogTitle, DialogDescription, DialogFooter } from '@/src/components/ui/dialog';
 import { ConfirmDialog } from '@/src/components/shared/ConfirmDialog';
 import { LoadingState } from '@/src/components/shared/LoadingState';
@@ -17,7 +18,7 @@ import { EmptyState } from '@/src/components/shared/EmptyState';
 import { Plus, Edit2, Trash2, AlertTriangle, CheckCircle2 } from 'lucide-react';
 
 export const BudgetsView: React.FC = () => {
-  const currentPeriod = '2026-10';
+  const currentPeriod = getCurrentPeriod();
   const { data: budgets, isLoading } = useBudgets(currentPeriod);
   const { data: categories } = useCategories('expense');
   const createMutation = useCreateBudget();
@@ -83,7 +84,7 @@ export const BudgetsView: React.FC = () => {
     <div className="space-y-6 pb-12">
       <PageHeader
         title="Anggaran Bulanan (Budgets)"
-        description={`Pantau alokasi belanja Anda untuk periode Oktober 2026.`}
+        description={`Pantau alokasi belanja Anda untuk periode ${formatPeriodLabel(currentPeriod)}.`}
         action={
           <Button onClick={openCreateModal} size="sm" className="gap-1.5">
             <Plus className="h-4 w-4" />

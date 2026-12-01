@@ -75,6 +75,24 @@ export function formatDate(
 }
 
 /**
+ * Get the current budget period key in `YYYY-MM` format.
+ * Uses UTC to stay consistent with the backend default period.
+ */
+export function getCurrentPeriod(date: Date = new Date()): string {
+  return `${date.getUTCFullYear()}-${String(date.getUTCMonth() + 1).padStart(2, '0')}`;
+}
+
+/**
+ * Format a `YYYY-MM` period key into a readable Indonesian label.
+ * e.g., "2026-10" -> "Oktober 2026"
+ */
+export function formatPeriodLabel(period: string): string {
+  const [year, month] = period.split('-').map(Number);
+  if (!year || !month) return period;
+  return format(new Date(Date.UTC(year, month - 1, 1)), 'MMMM yyyy', { locale: id });
+}
+
+/**
  * Format standard number with Indonesian separators
  */
 export function formatNumber(value: number | null | undefined): string {
