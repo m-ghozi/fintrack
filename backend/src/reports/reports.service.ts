@@ -59,12 +59,12 @@ export class ReportsService {
 
     const [typeSums, catRows, accounts, activeDebts, allCategories, cashFlowHistory] =
       await Promise.all([
-        this.prisma.transaction.groupBy({
+        this.prisma.db.transaction.groupBy({
           by: ['type'],
           where: { userId, status: 'completed', date: { gte: start, lt: end } },
           _sum: { amount: true },
         }),
-        this.prisma.transaction.groupBy({
+        this.prisma.db.transaction.groupBy({
           by: ['type', 'categoryId'],
           where: {
             userId,
@@ -76,13 +76,13 @@ export class ReportsService {
         }),
         this.accounts.findAll(userId, true), // includeArchived: net worth counts everything
         // Only the fields used below — skip loading full debt rows.
-        this.prisma.debt.findMany({
+        this.prisma.db.debt.findMany({
           where: { userId, status: { not: 'paid' } },
           select: { type: true, personName: true, remainingAmount: true },
         }),
         // All of the user's categories (small set) fetched in parallel; we keep
         // the ones referenced by the breakdown below.
-        this.prisma.category.findMany({
+        this.prisma.db.category.findMany({
           where: { userId },
           select: { id: true, name: true, color: true },
         }),
@@ -172,7 +172,7 @@ export class ReportsService {
   }
 
   private async monthlyCashFlow(userId: string, start: Date, end: Date) {
-    const rows = await this.prisma.$queryRaw<{ month: string; type: string; total: bigint }[]>`
+    const rows = await this.prisma.db.$queryRaw<{ month: string; type: string; total: bigint }[]>`
       SELECT to_char(date, 'YYYY-MM') AS month, type::text AS type, SUM(amount) AS total
       FROM "Transaction"
       WHERE "userId" = ${userId} AND status = 'completed' AND date >= ${start} AND date < ${end}
@@ -196,7 +196,7 @@ export class ReportsService {
   }
 
   private async dailyCashFlow(userId: string, start: Date, end: Date) {
-    const rows = await this.prisma.$queryRaw<{ day: string; type: string; total: bigint }[]>`
+    const rows = await this.prisma.db.$queryRaw<{ day: string; type: string; total: bigint }[]>`
       SELECT to_char(date, 'YYYY-MM-DD') AS day, type::text AS type, SUM(amount) AS total
       FROM "Transaction"
       WHERE "userId" = ${userId} AND status = 'completed' AND date >= ${start} AND date < ${end}

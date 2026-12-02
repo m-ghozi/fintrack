@@ -95,12 +95,12 @@ export class DashboardService {
       // and we need its name for the label (totalBalance filters it out below).
       this.accounts.findAll(userId, true),
       // One query for both the chart window and this month's income/expense.
-      this.prisma.$queryRaw<{ day: string; type: string; total: bigint }[]>`
+      this.prisma.db.$queryRaw<{ day: string; type: string; total: bigint }[]>`
         SELECT to_char(date, 'YYYY-MM-DD') AS day, type::text AS type, SUM(amount) AS total
         FROM "Transaction"
         WHERE "userId" = ${userId} AND status = 'completed' AND date >= ${flowStart}
         GROUP BY 1, 2 ORDER BY 1`,
-      this.prisma.transaction.groupBy({
+      this.prisma.db.transaction.groupBy({
         by: ['categoryId'],
         where: {
           userId,
@@ -112,23 +112,23 @@ export class DashboardService {
         _sum: { amount: true },
       }),
       // Serves both the expense breakdown and the budget rows (no per-relation query).
-      this.prisma.category.findMany({
+      this.prisma.db.category.findMany({
         where: { userId },
         select: { id: true, name: true, icon: true, color: true },
       }),
-      this.prisma.budget.findMany({ where: { userId, period: monthKey }, take: 4 }),
-      this.prisma.savingGoal.findMany({ where: { userId }, orderBy: { createdAt: 'asc' }, take: 2 }),
-      this.prisma.recurring.findMany({
+      this.prisma.db.budget.findMany({ where: { userId, period: monthKey }, take: 4 }),
+      this.prisma.db.savingGoal.findMany({ where: { userId }, orderBy: { createdAt: 'asc' }, take: 2 }),
+      this.prisma.db.recurring.findMany({
         where: { userId, isActive: true },
         orderBy: { dayOfMonth: 'asc' },
         take: 4,
       }),
-      this.prisma.debt.findMany({
+      this.prisma.db.debt.findMany({
         where: { userId, status: { not: 'paid' } },
         orderBy: { dueDate: 'asc' },
         take: 4,
       }),
-      this.prisma.transaction.findMany({
+      this.prisma.db.transaction.findMany({
         where: { userId },
         orderBy: { date: 'desc' },
         take: 6,

@@ -66,7 +66,7 @@ export class TransactionsService {
     // "Transportasi" would miss transactions booked under "Bensin"/"Oli".
     let categoryIds: string[] | undefined;
     if (q.categoryId) {
-      const children = await this.prisma.category.findMany({
+      const children = await this.prisma.db.category.findMany({
         where: { userId, parentId: q.categoryId },
         select: { id: true },
       });
@@ -95,15 +95,15 @@ export class TransactionsService {
         : {}),
     };
 
-    const [rows, total] = await this.prisma.$transaction([
-      this.prisma.transaction.findMany({
+    const [rows, total] = await this.prisma.db.$transaction([
+      this.prisma.db.transaction.findMany({
         where,
         select: LIST_SELECT,
         orderBy: { [q.sortBy ?? 'date']: q.sortOrder ?? 'desc' },
         skip: (page - 1) * limit,
         take: limit,
       }),
-      this.prisma.transaction.count({ where }),
+      this.prisma.db.transaction.count({ where }),
     ]);
 
     return {
@@ -113,7 +113,7 @@ export class TransactionsService {
   }
 
   async findOne(userId: string, id: string) {
-    const t = await this.prisma.transaction.findFirst({ where: { id, userId }, select: LIST_SELECT });
+    const t = await this.prisma.db.transaction.findFirst({ where: { id, userId }, select: LIST_SELECT });
     if (!t) throw new NotFoundException('Transaksi tidak ditemukan');
     return toContract(t);
   }
@@ -121,7 +121,7 @@ export class TransactionsService {
   async create(userId: string, dto: CreateTransactionDto) {
     await this.validateReferences(userId, dto.accountId, dto.toAccountId, dto.categoryId, dto.type);
 
-    const trx = await this.prisma.transaction.create({
+    const trx = await this.prisma.db.transaction.create({
       data: {
         userId,
         type: dto.type,
@@ -142,7 +142,7 @@ export class TransactionsService {
   }
 
   async update(userId: string, id: string, dto: UpdateTransactionDto) {
-    const existing = await this.prisma.transaction.findFirst({ where: { id, userId } });
+    const existing = await this.prisma.db.transaction.findFirst({ where: { id, userId } });
     if (!existing) throw new NotFoundException('Transaksi tidak ditemukan');
 
     const type = dto.type ?? existing.type;
@@ -154,7 +154,7 @@ export class TransactionsService {
       type,
     );
 
-    const t = await this.prisma.transaction.update({
+    const t = await this.prisma.db.transaction.update({
       where: { id },
       data: {
         ...(dto.type ? { type: dto.type } : {}),
@@ -175,9 +175,9 @@ export class TransactionsService {
   }
 
   async remove(userId: string, id: string) {
-    const existing = await this.prisma.transaction.findFirst({ where: { id, userId } });
+    const existing = await this.prisma.db.transaction.findFirst({ where: { id, userId } });
     if (!existing) throw new NotFoundException('Transaksi tidak ditemukan');
-    await this.prisma.transaction.delete({ where: { id } });
+    await this.prisma.db.transaction.delete({ where: { id } });
     return { message: 'Transaksi dihapus' };
   }
 
@@ -209,12 +209,12 @@ export class TransactionsService {
   }
 
   private async ownAccountOrThrow(userId: string, accountId: string) {
-    const acc = await this.prisma.account.findFirst({ where: { id: accountId, userId } });
+    const acc = await this.prisma.db.account.findFirst({ where: { id: accountId, userId } });
     if (!acc) throw new BadRequestException('Rekening tidak ditemukan');
   }
 
   private async ownCategoryOrThrow(userId: string, categoryId: string) {
-    const cat = await this.prisma.category.findFirst({ where: { id: categoryId, userId } });
+    const cat = await this.prisma.db.category.findFirst({ where: { id: categoryId, userId } });
     if (!cat) throw new BadRequestException('Kategori tidak ditemukan');
   }
 }

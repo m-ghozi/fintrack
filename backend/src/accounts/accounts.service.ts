@@ -7,7 +7,7 @@ export class AccountsService {
   constructor(private prisma: PrismaService) {}
 
   async findAll(userId: string, includeArchived = false) {
-    const accounts = await this.prisma.account.findMany({
+    const accounts = await this.prisma.db.account.findMany({
       where: { userId, ...(includeArchived ? {} : { isArchived: false }) },
       orderBy: { createdAt: 'asc' },
     });
@@ -16,30 +16,30 @@ export class AccountsService {
   }
 
   async findOne(userId: string, id: string) {
-    const account = await this.prisma.account.findFirst({ where: { id, userId } });
+    const account = await this.prisma.db.account.findFirst({ where: { id, userId } });
     if (!account) throw new NotFoundException('Rekening tidak ditemukan');
     const balances = await this.balanceMap(userId, [account]);
     return { ...account, currentBalance: balances.get(account.id) ?? account.openingBalance };
   }
 
   async create(userId: string, dto: CreateAccountDto) {
-    return this.prisma.account.create({ data: { ...dto, userId } });
+    return this.prisma.db.account.create({ data: { ...dto, userId } });
   }
 
   async update(userId: string, id: string, dto: Partial<CreateAccountDto> & { isArchived?: boolean }) {
     await this.findOne(userId, id);
-    return this.prisma.account.update({ where: { id }, data: dto });
+    return this.prisma.db.account.update({ where: { id }, data: dto });
   }
 
   async remove(userId: string, id: string) {
     await this.findOne(userId, id);
-    const trxCount = await this.prisma.transaction.count({ where: { accountId: id } });
+    const trxCount = await this.prisma.db.transaction.count({ where: { accountId: id } });
     if (trxCount > 0) {
       throw new BadRequestException(
         'Rekening sudah memiliki transaksi; gunakan arsip (archive) sebagai gantinya',
       );
     }
-    await this.prisma.account.delete({ where: { id } });
+    await this.prisma.db.account.delete({ where: { id } });
     return { message: 'Rekening dihapus' };
   }
 
@@ -57,7 +57,7 @@ export class AccountsService {
     if (accounts.length === 0) return balances;
 
     const ids = accounts.map((a) => a.id);
-    const rows = await this.prisma.transaction.groupBy({
+    const rows = await this.prisma.db.transaction.groupBy({
       by: ['type', 'accountId', 'toAccountId'],
       where: {
         userId,

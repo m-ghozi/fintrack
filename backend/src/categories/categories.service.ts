@@ -7,7 +7,7 @@ export class CategoriesService {
   constructor(private prisma: PrismaService) {}
 
   async findAll(userId: string, type?: 'income' | 'expense') {
-    const categories = await this.prisma.category.findMany({
+    const categories = await this.prisma.db.category.findMany({
       where: { userId, ...(type ? { type } : {}) },
       orderBy: { name: 'asc' },
       include: {
@@ -20,10 +20,10 @@ export class CategoriesService {
 
   async create(userId: string, dto: CreateCategoryDto) {
     if (dto.parentId) {
-      const parent = await this.prisma.category.findFirst({ where: { id: dto.parentId, userId } });
+      const parent = await this.prisma.db.category.findFirst({ where: { id: dto.parentId, userId } });
       if (!parent) throw new BadRequestException('Kategori induk tidak ditemukan');
     }
-    return this.prisma.category.create({
+    return this.prisma.db.category.create({
       data: {
         name: dto.name,
         type: dto.type,
@@ -39,16 +39,16 @@ export class CategoriesService {
   }
 
   async update(userId: string, id: string, dto: UpdateCategoryDto) {
-    const category = await this.prisma.category.findFirst({ where: { id, userId } });
+    const category = await this.prisma.db.category.findFirst({ where: { id, userId } });
     if (!category) throw new NotFoundException('Kategori tidak ditemukan');
     if (dto.parentId && dto.parentId === id) {
       throw new BadRequestException('Kategori tidak boleh menjadi induk dirinya sendiri');
     }
     if (dto.parentId) {
-      const parent = await this.prisma.category.findFirst({ where: { id: dto.parentId, userId } });
+      const parent = await this.prisma.db.category.findFirst({ where: { id: dto.parentId, userId } });
       if (!parent) throw new BadRequestException('Kategori induk tidak ditemukan');
     }
-    return this.prisma.category.update({
+    return this.prisma.db.category.update({
       where: { id },
       data: dto,
       include: {
@@ -58,14 +58,14 @@ export class CategoriesService {
   }
 
   async remove(userId: string, id: string) {
-    const category = await this.prisma.category.findFirst({ where: { id, userId } });
+    const category = await this.prisma.db.category.findFirst({ where: { id, userId } });
     if (!category) throw new NotFoundException('Kategori tidak ditemukan');
     if (category.isSystem) throw new BadRequestException('Kategori sistem tidak dapat dihapus');
-    const trxCount = await this.prisma.transaction.count({ where: { categoryId: id } });
+    const trxCount = await this.prisma.db.transaction.count({ where: { categoryId: id } });
     if (trxCount > 0) {
       throw new BadRequestException('Kategori masih digunakan oleh transaksi');
     }
-    await this.prisma.category.delete({ where: { id } });
+    await this.prisma.db.category.delete({ where: { id } });
     return { message: 'Kategori dihapus' };
   }
 }

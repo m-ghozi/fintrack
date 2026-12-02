@@ -121,7 +121,7 @@ export class RecurringService {
   constructor(private prisma: PrismaService) {}
 
   async findAll(userId: string) {
-    const rows = await this.prisma.recurring.findMany({
+    const rows = await this.prisma.db.recurring.findMany({
       where: { userId },
       orderBy: { createdAt: 'desc' },
       select: RECURRING_SELECT,
@@ -132,7 +132,7 @@ export class RecurringService {
   async create(userId: string, dto: CreateRecurringDto) {
     await this.validateRefs(userId, dto.accountId, dto.categoryId, dto.type);
 
-    const created = await this.prisma.recurring.create({
+    const created = await this.prisma.db.recurring.create({
       data: {
         userId,
         name: dto.name,
@@ -160,7 +160,7 @@ export class RecurringService {
   }
 
   async update(userId: string, id: string, dto: UpdateRecurringDto) {
-    const existing = await this.prisma.recurring.findFirst({ where: { id, userId } });
+    const existing = await this.prisma.db.recurring.findFirst({ where: { id, userId } });
     if (!existing) throw new NotFoundException('Transaksi berulang tidak ditemukan');
 
     const type = dto.type ?? existing.type;
@@ -173,7 +173,7 @@ export class RecurringService {
         ? existing.startDate.getUTCDate()
         : undefined;
 
-    const updated = await this.prisma.recurring.update({
+    const updated = await this.prisma.db.recurring.update({
       where: { id },
       data: {
         ...(dto.name !== undefined ? { name: dto.name } : {}),
@@ -200,9 +200,9 @@ export class RecurringService {
   }
 
   async remove(userId: string, id: string) {
-    const existing = await this.prisma.recurring.findFirst({ where: { id, userId } });
+    const existing = await this.prisma.db.recurring.findFirst({ where: { id, userId } });
     if (!existing) throw new NotFoundException('Transaksi berulang tidak ditemukan');
-    await this.prisma.recurring.delete({ where: { id } });
+    await this.prisma.db.recurring.delete({ where: { id } });
     return { message: 'Transaksi berulang dihapus' };
   }
 
@@ -232,7 +232,7 @@ export class RecurringService {
   }
 
   private async doRunDue(userId: string) {
-    const schedules = await this.prisma.recurring.findMany({
+    const schedules = await this.prisma.db.recurring.findMany({
       where: { userId, isActive: true },
     });
 
@@ -264,8 +264,8 @@ export class RecurringService {
     // createMany and bump lastRunDate once, inside a single transaction.
     await Promise.all(
       work.map(({ schedule: s, dates }) =>
-        this.prisma.$transaction([
-          this.prisma.transaction.createMany({
+        this.prisma.db.$transaction([
+          this.prisma.db.transaction.createMany({
             data: dates.map((date) => ({
               userId,
               type: s.type,
@@ -278,7 +278,7 @@ export class RecurringService {
               notes: `Otomatis dari jadwal: ${s.name}`,
             })),
           }),
-          this.prisma.recurring.update({
+          this.prisma.db.recurring.update({
             where: { id: s.id },
             data: { lastRunDate: dates[dates.length - 1] },
           }),
@@ -293,10 +293,10 @@ export class RecurringService {
     categoryId: string | undefined,
     type: string,
   ) {
-    const acc = await this.prisma.account.findFirst({ where: { id: accountId, userId } });
+    const acc = await this.prisma.db.account.findFirst({ where: { id: accountId, userId } });
     if (!acc) throw new BadRequestException('Rekening tidak ditemukan');
     if (categoryId && type !== 'transfer') {
-      const cat = await this.prisma.category.findFirst({ where: { id: categoryId, userId } });
+      const cat = await this.prisma.db.category.findFirst({ where: { id: categoryId, userId } });
       if (!cat) throw new BadRequestException('Kategori tidak ditemukan');
     }
   }

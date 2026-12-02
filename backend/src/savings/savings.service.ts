@@ -40,7 +40,7 @@ export class SavingsService {
   constructor(private prisma: PrismaService) {}
 
   async findAll(userId: string, includeArchived = false) {
-    const goals = await this.prisma.savingGoal.findMany({
+    const goals = await this.prisma.db.savingGoal.findMany({
       where: { userId, ...(includeArchived ? {} : { isArchived: false }) },
       orderBy: { createdAt: 'asc' },
       select: GOAL_SELECT,
@@ -49,13 +49,13 @@ export class SavingsService {
   }
 
   async findOne(userId: string, id: string) {
-    const goal = await this.prisma.savingGoal.findFirst({ where: { id, userId }, select: GOAL_SELECT });
+    const goal = await this.prisma.db.savingGoal.findFirst({ where: { id, userId }, select: GOAL_SELECT });
     if (!goal) throw new NotFoundException('Target tabungan tidak ditemukan');
     return goal;
   }
 
   async create(userId: string, dto: CreateSavingGoalDto) {
-    return this.prisma.savingGoal.create({
+    return this.prisma.db.savingGoal.create({
       data: {
         userId,
         name: dto.name,
@@ -72,9 +72,9 @@ export class SavingsService {
   }
 
   async update(userId: string, id: string, dto: UpdateSavingGoalDto) {
-    const goal = await this.prisma.savingGoal.findFirst({ where: { id, userId } });
+    const goal = await this.prisma.db.savingGoal.findFirst({ where: { id, userId } });
     if (!goal) throw new NotFoundException('Target tabungan tidak ditemukan');
-    return this.prisma.savingGoal.update({
+    return this.prisma.db.savingGoal.update({
       where: { id },
       data: {
         ...(dto.name !== undefined ? { name: dto.name } : {}),
@@ -99,7 +99,7 @@ export class SavingsService {
     await this.findOne(userId, goalId);
     if (dto.accountId) await this.ownAccountOrThrow(userId, dto.accountId);
 
-    await this.prisma.$transaction(async (tx) => {
+    await this.prisma.db.$transaction(async (tx) => {
       await tx.savingsContribution.create({
         data: {
           userId,
@@ -135,14 +135,14 @@ export class SavingsService {
   }
 
   async remove(userId: string, id: string) {
-    const goal = await this.prisma.savingGoal.findFirst({ where: { id, userId } });
+    const goal = await this.prisma.db.savingGoal.findFirst({ where: { id, userId } });
     if (!goal) throw new NotFoundException('Target tabungan tidak ditemukan');
-    await this.prisma.savingGoal.delete({ where: { id } });
+    await this.prisma.db.savingGoal.delete({ where: { id } });
     return { message: 'Target tabungan dihapus' };
   }
 
   private async ownAccountOrThrow(userId: string, accountId: string) {
-    const acc = await this.prisma.account.findFirst({ where: { id: accountId, userId } });
+    const acc = await this.prisma.db.account.findFirst({ where: { id: accountId, userId } });
     if (!acc) throw new BadRequestException('Rekening tidak ditemukan');
   }
 }

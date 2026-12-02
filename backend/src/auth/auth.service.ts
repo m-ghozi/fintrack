@@ -2,6 +2,7 @@ import { Injectable, UnauthorizedException, ConflictException } from '@nestjs/co
 import { JwtService } from '@nestjs/jwt';
 import * as bcrypt from 'bcrypt';
 import { PrismaService } from '../prisma/prisma.service';
+import { AuthPrismaService } from '../prisma/auth-prisma.service';
 import { LoginDto } from './dto/login.dto';
 import { RegisterDto } from './dto/register.dto';
 import { UpdateProfileDto } from './dto/update-profile.dto';
@@ -23,15 +24,18 @@ const DEFAULT_CATEGORIES = [
 export class AuthService {
   constructor(
     private prisma: PrismaService,
+    // Privileged connection: login/register must see and create users before
+    // any app.user_id context exists (see AuthPrismaService).
+    private authPrisma: AuthPrismaService,
     private jwt: JwtService,
   ) {}
 
   async register(dto: RegisterDto) {
-    const existing = await this.prisma.user.findUnique({ where: { email: dto.email } });
+    const existing = await this.authPrisma.user.findUnique({ where: { email: dto.email } });
     if (existing) throw new ConflictException('Email sudah terdaftar');
 
     const passwordHash = await bcrypt.hash(dto.password, 10);
-    const user = await this.prisma.user.create({
+    const user = await this.authPrisma.user.create({
       data: {
         email: dto.email,
         passwordHash,
@@ -45,7 +49,9 @@ export class AuthService {
   }
 
   async login(dto: LoginDto) {
-    const user = await this.prisma.user.findUnique({ where: { email: dto.email } });
+    // No session yet, so RLS cannot scope this lookup — use the privileged
+    // connection and never expose it outside auth.
+    const user = await this.authPrisma.user.findUnique({ where: { email: dto.email } });
     if (!user || !(await bcrypt.compare(dto.password, user.passwordHash))) {
       throw new UnauthorizedException('Email atau password salah');
     }
@@ -53,7 +59,7 @@ export class AuthService {
   }
 
   async me(userId: string) {
-    return this.prisma.user.findUnique({
+    return this.prisma.db.user.findUnique({
       where: { id: userId },
       select: { id: true, name: true, email: true, role: true, createdAt: true },
     });
@@ -61,12 +67,16 @@ export class AuthService {
 
   async updateProfile(userId: string, dto: UpdateProfileDto) {
     if (dto.email) {
-      const existing = await this.prisma.user.findFirst({
+      // Under RLS the query below only sees the caller's own row, so checking
+      // for another user's email requires the privileged connection. Only the
+      // existence of a conflicting id is read, nothing is returned to the client.
+      const existing = await this.authPrisma.user.findFirst({
         where: { email: dto.email, id: { not: userId } },
+        select: { id: true },
       });
       if (existing) throw new ConflictException('Email sudah digunakan');
     }
-    return this.prisma.user.update({
+    return this.prisma.db.user.update({
       where: { id: userId },
       data: {
         ...(dto.name !== undefined ? { name: dto.name } : {}),

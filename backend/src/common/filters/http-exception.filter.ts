@@ -4,13 +4,17 @@ import {
   ArgumentsHost,
   HttpException,
   HttpStatus,
+  Logger,
 } from '@nestjs/common';
 
 /** Formats all errors into the standard error envelope from docs/api-contract.md. */
 @Catch()
 export class AllExceptionsFilter implements ExceptionFilter {
+  private readonly logger = new Logger(AllExceptionsFilter.name);
+
   catch(exception: unknown, host: ArgumentsHost) {
     const res = host.switchToHttp().getResponse();
+    const req = host.switchToHttp().getRequest();
 
     if (exception instanceof HttpException) {
       const status = exception.getStatus();
@@ -28,6 +32,11 @@ export class AllExceptionsFilter implements ExceptionFilter {
       });
     }
 
+    this.logger.error(
+      `Unhandled error on ${req?.method} ${req?.originalUrl}: ${
+        exception instanceof Error ? exception.stack ?? exception.message : String(exception)
+      }`,
+    );
     return res.status(HttpStatus.INTERNAL_SERVER_ERROR).json({
       success: false,
       statusCode: 500,

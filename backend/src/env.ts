@@ -25,3 +25,32 @@ if (process.env.NODE_ENV === 'production' && !process.env.JWT_SECRET) {
   console.error('FATAL: JWT_SECRET must be set when NODE_ENV=production');
   process.exit(1);
 }
+
+// Database roles.
+//
+// APP_DATABASE_URL must point at the restricted `fintrack_app` role: the whole
+// RLS setup is inert when the backend connects as the table owner. Refusing to
+// boot without it prevents a production deploy from silently disabling row
+// level security.
+//
+// AUTH_DATABASE_URL is the privileged connection used only for login/register
+// lookups (see AuthPrismaService) and therefore also required.
+if (process.env.NODE_ENV === 'production') {
+  const required = ['APP_DATABASE_URL', 'AUTH_DATABASE_URL'];
+  const missing = required.filter((key) => !process.env[key]);
+  if (missing.length) {
+    console.error(`FATAL: ${missing.join(', ')} must be set when NODE_ENV=production`);
+    process.exit(1);
+  }
+  if (process.env.APP_DATABASE_URL === process.env.AUTH_DATABASE_URL) {
+    console.error(
+      'FATAL: APP_DATABASE_URL and AUTH_DATABASE_URL must differ; ' +
+        'the app role must not be the privileged auth role',
+    );
+    process.exit(1);
+  }
+} else if (!process.env.APP_DATABASE_URL) {
+  console.warn(
+    '[env] APP_DATABASE_URL is not set; using DATABASE_URL and running WITHOUT RLS enforcement',
+  );
+}

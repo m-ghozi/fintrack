@@ -67,7 +67,7 @@ export class DebtsService {
           ? { status: status as Prisma.EnumDebtStatusFilter['equals'] }
           : {};
 
-    const debts = await this.prisma.debt.findMany({
+    const debts = await this.prisma.db.debt.findMany({
       where: { userId, ...(type ? { type } : {}), ...statusFilter },
       orderBy: { createdAt: 'desc' },
       select: DEBT_SELECT,
@@ -76,14 +76,14 @@ export class DebtsService {
   }
 
   async findOne(userId: string, id: string) {
-    const debt = await this.prisma.debt.findFirst({ where: { id, userId }, select: DEBT_SELECT });
+    const debt = await this.prisma.db.debt.findFirst({ where: { id, userId }, select: DEBT_SELECT });
     if (!debt) throw new NotFoundException('Catatan hutang/piutang tidak ditemukan');
     return toContract(this.refreshStatus(debt));
   }
 
   async create(userId: string, dto: CreateDebtDto) {
     const start = new Date(dto.startDate ?? new Date().toISOString().slice(0, 10));
-    const debt = await this.prisma.debt.create({
+    const debt = await this.prisma.db.debt.create({
       data: {
         userId,
         type: dto.type,
@@ -100,9 +100,9 @@ export class DebtsService {
   }
 
   async update(userId: string, id: string, dto: UpdateDebtDto) {
-    const debt = await this.prisma.debt.findFirst({ where: { id, userId } });
+    const debt = await this.prisma.db.debt.findFirst({ where: { id, userId } });
     if (!debt) throw new NotFoundException('Catatan hutang/piutang tidak ditemukan');
-    const updated = await this.prisma.debt.update({
+    const updated = await this.prisma.db.debt.update({
       where: { id },
       data: {
         ...(dto.personName !== undefined ? { personName: dto.personName } : {}),
@@ -124,7 +124,7 @@ export class DebtsService {
    * account balances stay consistent.
    */
   async recordPayment(userId: string, debtId: string, dto: RecordDebtPaymentDto) {
-    const debt = await this.prisma.debt.findFirst({ where: { id: debtId, userId } });
+    const debt = await this.prisma.db.debt.findFirst({ where: { id: debtId, userId } });
     if (!debt) throw new NotFoundException('Catatan hutang/piutang tidak ditemukan');
     if (debt.remainingAmount <= 0) throw new BadRequestException('Hutang ini sudah lunas');
     if (dto.amount > debt.remainingAmount) {
@@ -133,13 +133,13 @@ export class DebtsService {
       );
     }
     if (dto.accountId) {
-      const acc = await this.prisma.account.findFirst({ where: { id: dto.accountId, userId } });
+      const acc = await this.prisma.db.account.findFirst({ where: { id: dto.accountId, userId } });
       if (!acc) throw new BadRequestException('Rekening tidak ditemukan');
     }
 
     const remaining = debt.remainingAmount - dto.amount;
 
-    await this.prisma.$transaction(async (tx) => {
+    await this.prisma.db.$transaction(async (tx) => {
       await tx.debtPayment.create({
         data: {
           userId,
@@ -179,9 +179,9 @@ export class DebtsService {
   }
 
   async remove(userId: string, id: string) {
-    const debt = await this.prisma.debt.findFirst({ where: { id, userId } });
+    const debt = await this.prisma.db.debt.findFirst({ where: { id, userId } });
     if (!debt) throw new NotFoundException('Catatan hutang/piutang tidak ditemukan');
-    await this.prisma.debt.delete({ where: { id } });
+    await this.prisma.db.debt.delete({ where: { id } });
     return { message: 'Catatan hutang/piutang dihapus' };
   }
 

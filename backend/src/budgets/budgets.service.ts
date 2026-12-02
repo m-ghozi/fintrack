@@ -15,14 +15,14 @@ export class BudgetsService {
 
   async findAll(userId: string, period: string) {
     const { start, end } = periodRange(period);
-    const budgets = await this.prisma.budget.findMany({
+    const budgets = await this.prisma.db.budget.findMany({
       where: { userId, period },
       orderBy: { createdAt: 'asc' },
       include: { category: { select: { name: true, icon: true, color: true } } },
     });
 
     // Aggregate actual expense per category for the period in one query.
-    const expenses = await this.prisma.transaction.groupBy({
+    const expenses = await this.prisma.db.transaction.groupBy({
       by: ['categoryId'],
       where: {
         userId,
@@ -57,19 +57,19 @@ export class BudgetsService {
   }
 
   async create(userId: string, dto: CreateBudgetDto) {
-    const category = await this.prisma.category.findFirst({
+    const category = await this.prisma.db.category.findFirst({
       where: { id: dto.categoryId, userId },
     });
     if (!category) throw new NotFoundException('Kategori tidak ditemukan');
     if (category.type !== 'expense') {
       throw new ConflictException('Anggaran hanya untuk kategori pengeluaran');
     }
-    const dup = await this.prisma.budget.findFirst({
+    const dup = await this.prisma.db.budget.findFirst({
       where: { userId, categoryId: dto.categoryId, period: dto.period },
     });
     if (dup) throw new ConflictException('Anggaran untuk kategori & periode ini sudah ada');
 
-    return this.prisma.budget.create({
+    return this.prisma.db.budget.create({
       data: {
         userId,
         categoryId: dto.categoryId,
@@ -81,15 +81,15 @@ export class BudgetsService {
   }
 
   async update(userId: string, id: string, dto: UpdateBudgetDto) {
-    const budget = await this.prisma.budget.findFirst({ where: { id, userId } });
+    const budget = await this.prisma.db.budget.findFirst({ where: { id, userId } });
     if (!budget) throw new NotFoundException('Anggaran tidak ditemukan');
-    return this.prisma.budget.update({ where: { id }, data: dto });
+    return this.prisma.db.budget.update({ where: { id }, data: dto });
   }
 
   async remove(userId: string, id: string) {
-    const budget = await this.prisma.budget.findFirst({ where: { id, userId } });
+    const budget = await this.prisma.db.budget.findFirst({ where: { id, userId } });
     if (!budget) throw new NotFoundException('Anggaran tidak ditemukan');
-    await this.prisma.budget.delete({ where: { id } });
+    await this.prisma.db.budget.delete({ where: { id } });
     return { message: 'Anggaran dihapus' };
   }
 }

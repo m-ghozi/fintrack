@@ -5,6 +5,7 @@ import { ThrottlerModule, ThrottlerGuard } from '@nestjs/throttler';
 import { PrismaModule } from './prisma/prisma.module';
 import { CacheModule } from './common/cache/cache.module';
 import { CacheBumpInterceptor } from './common/interceptors/cache-bump.interceptor';
+import { DbContextInterceptor } from './common/interceptors/db-context.interceptor';
 import { AuthModule } from './auth/auth.module';
 import { AccountsModule } from './accounts/accounts.module';
 import { CategoriesModule } from './categories/categories.module';
@@ -37,6 +38,8 @@ import { ReportsModule } from './reports/reports.module';
   ],
   providers: [
     { provide: APP_GUARD, useClass: ThrottlerGuard },
+    // Must run before the handler so every service query sees app.user_id.
+    { provide: APP_INTERCEPTOR, useClass: DbContextInterceptor },
     { provide: APP_INTERCEPTOR, useClass: CacheBumpInterceptor },
   ],
 })
