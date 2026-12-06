@@ -265,10 +265,9 @@ export const SavingsView: React.FC = () => {
               <label className="block text-xs font-medium text-zinc-700 dark:text-zinc-300 mb-1">
                 Saldo Awal (Rp)
               </label>
-              <Input
-                type="number"
+              <CurrencyInput
                 value={currentAmount}
-                onChange={(e) => setCurrentAmount(Number(e.target.value))}
+                onChange={(v) => setCurrentAmount(v ?? 0)}
               />
             </div>
           </div>

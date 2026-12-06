@@ -20,6 +20,9 @@ const TransactionsView = lazy(() =>
 const AccountsView = lazy(() =>
   import('@/src/views/AccountsView').then((m) => ({ default: m.AccountsView })),
 );
+const InvestmentsView = lazy(() =>
+  import('@/src/views/InvestmentsView').then((m) => ({ default: m.InvestmentsView })),
+);
 const CategoriesView = lazy(() =>
   import('@/src/views/CategoriesView').then((m) => ({ default: m.CategoriesView })),
 );
@@ -93,6 +96,8 @@ export const AppLayout: React.FC = () => {
         );
       case '/accounts':
         return <AccountsView />;
+      case '/investments':
+        return <InvestmentsView />;
       case '/categories':
         return <CategoriesView />;
       case '/budgets':

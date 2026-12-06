@@ -4,7 +4,7 @@ import { useBalancePrivacy } from '@/src/lib/privacy';
 
 export interface MoneyDisplayProps {
   amount: number | null | undefined;
-  type?: 'income' | 'expense' | 'transfer' | 'balance' | 'neutral';
+  type?: 'income' | 'expense' | 'transfer' | 'balance' | 'neutral' | 'investment_buy' | 'investment_sell';
   compact?: boolean;
   showSign?: boolean;
   className?: string;
@@ -42,6 +42,8 @@ export const MoneyDisplay: React.FC<MoneyDisplayProps> = ({
     income: 'text-emerald-600 dark:text-emerald-400 font-semibold',
     expense: 'text-rose-600 dark:text-rose-400 font-semibold',
     transfer: 'text-sky-600 dark:text-sky-400 font-medium',
+    investment_buy: 'text-amber-600 dark:text-amber-400 font-semibold',
+    investment_sell: 'text-emerald-600 dark:text-emerald-400 font-semibold',
     neutral: 'text-zinc-800 dark:text-zinc-200 font-medium',
   };
 

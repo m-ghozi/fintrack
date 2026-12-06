@@ -2,6 +2,7 @@ import { Injectable } from '@nestjs/common';
 import { PrismaService } from '../prisma/prisma.service';
 import { AccountsService } from '../accounts/accounts.service';
 import { RecurringService, nextOccurrence } from '../recurring/recurring.service';
+import { InvestmentsService } from '../investments/investments.service';
 import { CacheService } from '../common/cache/cache.service';
 
 const MONTH_NAMES = ['Jan', 'Feb', 'Mar', 'Apr', 'Mei', 'Jun', 'Jul', 'Agu', 'Sep', 'Okt', 'Nov', 'Des'];
@@ -45,6 +46,7 @@ export class DashboardService {
     private prisma: PrismaService,
     private accounts: AccountsService,
     private recurring: RecurringService,
+    private investments: InvestmentsService,
     private cache: CacheService,
   ) {}
 
@@ -90,6 +92,7 @@ export class DashboardService {
       upcomingRecurrings,
       upcomingDebts,
       recent,
+      investmentSummary,
     ] = await Promise.all([
       // includeArchived: recent transactions may reference an archived account,
       // and we need its name for the label (totalBalance filters it out below).
@@ -133,6 +136,7 @@ export class DashboardService {
         orderBy: { date: 'desc' },
         take: 6,
       }),
+      this.investments.summary(userId),
     ]);
 
     const byDayType = (day: string, type: string) =>
@@ -147,9 +151,10 @@ export class DashboardService {
     };
 
     // totalBalance = sum of currentBalance across non-credit-card, non-archived accounts
-    const totalBalance = accounts
-      .filter((a) => a.type !== 'credit_card' && !a.isArchived)
-      .reduce((sum, a) => sum + a.currentBalance, 0);
+    const totalBalance =
+      accounts
+        .filter((a) => a.type !== 'credit_card' && !a.isArchived)
+        .reduce((sum, a) => sum + a.currentBalance, 0) + investmentSummary.totalValue;
 
     const totalIncome = sumInRange(monthStart, nextMonth, 'income');
     const totalExpense = sumInRange(monthStart, nextMonth, 'expense');
@@ -257,6 +262,7 @@ export class DashboardService {
 
     return {
       totalBalance,
+      investmentSummary,
       totalIncome,
       totalExpense,
       cashFlow: totalIncome - totalExpense,

@@ -1,6 +1,7 @@
 import { Injectable } from '@nestjs/common';
 import { PrismaService } from '../prisma/prisma.service';
 import { AccountsService } from '../accounts/accounts.service';
+import { InvestmentsService } from '../investments/investments.service';
 import { CacheService } from '../common/cache/cache.service';
 
 type Period = 'this_month' | '3_months' | '6_months' | 'this_year' | 'custom';
@@ -34,6 +35,7 @@ export class ReportsService {
   constructor(
     private prisma: PrismaService,
     private accounts: AccountsService,
+    private investments: InvestmentsService,
     private cache: CacheService,
   ) {}
 
@@ -57,7 +59,7 @@ export class ReportsService {
         ? this.dailyCashFlow(userId, start, end)
         : this.monthlyCashFlow(userId, start, end);
 
-    const [typeSums, catRows, accounts, activeDebts, allCategories, cashFlowHistory] =
+    const [typeSums, catRows, accounts, activeDebts, allCategories, cashFlowHistory, investmentSummary] =
       await Promise.all([
         this.prisma.db.transaction.groupBy({
           by: ['type'],
@@ -87,6 +89,7 @@ export class ReportsService {
           select: { id: true, name: true, color: true },
         }),
         cashFlowHistoryPromise,
+        this.investments.summary(userId),
       ]);
 
     const sumOf = (type: string) =>
@@ -130,13 +133,19 @@ export class ReportsService {
     const receivables = activeDebts
       .filter((d) => d.type === 'receivable')
       .reduce((s, d) => s + d.remainingAmount, 0);
-    const totalAssets = assets.reduce((s, a) => s + Math.max(a.currentBalance, 0), 0) + receivables;
+    const totalAssets =
+      assets.reduce((s, a) => s + Math.max(a.currentBalance, 0), 0) +
+      receivables +
+      investmentSummary.totalValue;
     const totalLiabilities = ccDebt + outstandingDebt;
 
     const assetsBreakdown = [
       ...assets
         .filter((a) => a.currentBalance > 0)
         .map((a) => ({ category: a.name, amount: a.currentBalance })),
+      ...investmentSummary.items
+        .filter((item) => item.value > 0)
+        .map((item) => ({ category: `Investasi: ${item.name}`, amount: item.value })),
       { category: 'Piutang', amount: receivables },
     ].filter((row) => row.amount > 0);
 

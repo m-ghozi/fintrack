@@ -25,6 +25,11 @@ export interface RegisterCredentials {
   password: string;
 }
 
+export interface ChangePasswordCredentials {
+  currentPassword: string;
+  newPassword: string;
+}
+
 export interface AuthResponse {
   user: User;
   token: string;

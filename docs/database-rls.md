@@ -59,9 +59,10 @@ dibuat manual akan terdeteksi sebagai drift).
 | --- | --- |
 | `002_hardening.sql` | Cabut default privileges `anon`/`authenticated` dan perketat `WITH CHECK` policy agar referensi tidak bisa menunjuk data user lain. Idempoten. |
 | `003_composite_fk_optional.sql` | Opsional: composite FK `(id, "userId")` sebagai jaminan di level database. Baca header dulu — berdampak pada `prisma migrate dev`. |
+| `004_investments.sql` | Grant + policy RLS untuk `InvestmentHolding`, `InvestmentTransaction`, dan `InvestmentValuation`. Idempoten. |
 | `verify.sql` | Query read-only: role aktif, status RLS, grant, policy, dan referensi lintas user. |
 
-Urutan pemakaian: `002_hardening.sql` → `verify.sql`. Jalankan `003` hanya kalau
+Urutan pemakaian: `002_hardening.sql` → `004_investments.sql` → `verify.sql`. Jalankan `003` hanya kalau
 butuh jaminan di level FK dan menerima konsekuensi drift-nya.
 
 Default privileges untuk role `postgres` (pembuat tabel via Prisma) sudah tidak

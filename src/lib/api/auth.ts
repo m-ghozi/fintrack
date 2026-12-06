@@ -1,5 +1,11 @@
 import { apiClient } from './client';
-import { User, LoginCredentials, RegisterCredentials, AuthResponse } from '@/src/types/auth';
+import {
+  User,
+  LoginCredentials,
+  RegisterCredentials,
+  AuthResponse,
+  ChangePasswordCredentials,
+} from '@/src/types/auth';
 
 export const authService = {
   async login(credentials: LoginCredentials): Promise<AuthResponse> {
@@ -40,6 +46,14 @@ export const authService = {
     } catch {
       return null;
     }
+  },
+
+  async changePassword(dto: ChangePasswordCredentials): Promise<{ message: string }> {
+    const res = await apiClient<{ data: { message: string } }>('/auth/password', {
+      method: 'PATCH',
+      body: JSON.stringify(dto),
+    });
+    return res.data;
   },
 
   async updateProfile(dto: { name?: string; email?: string }): Promise<User> {

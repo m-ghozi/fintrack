@@ -10,6 +10,7 @@ import { MoneyDisplay } from '@/src/components/shared/MoneyDisplay';
 import { Badge } from '@/src/components/ui/badge';
 import { Button } from '@/src/components/ui/button';
 import { Card } from '@/src/components/ui/card';
+import { useRouter } from '@/src/lib/router';
 import { LoadingState } from '@/src/components/shared/LoadingState';
 import { EmptyState } from '@/src/components/shared/EmptyState';
 import { ConfirmDialog } from '@/src/components/shared/ConfirmDialog';
@@ -24,6 +25,8 @@ import {
   ArrowLeftRight,
   ChevronLeft,
   ChevronRight,
+  TrendingUp,
+  Lock,
 } from 'lucide-react';
 
 interface TransactionsViewProps {
@@ -35,7 +38,8 @@ export const TransactionsView: React.FC<TransactionsViewProps> = ({
   onOpenCreateTransaction,
   onEditTransaction,
 }) => {
-  const [activeTab, setActiveTab] = useState<TransactionType | 'all'>('all');
+  const [activeTab, setActiveTab] = useState<TransactionType | 'investment' | 'all'>('all');
+  const { navigate } = useRouter();
   const [searchInput, setSearchInput] = useState('');
   const debouncedSearch = useDebounce(searchInput, 400);
 
@@ -113,11 +117,12 @@ export const TransactionsView: React.FC<TransactionsViewProps> = ({
               { key: 'expense', label: 'Pengeluaran' },
               { key: 'income', label: 'Pemasukan' },
               { key: 'transfer', label: 'Transfer' },
+              { key: 'investment', label: 'Investasi' },
             ].map((t) => (
               <button
                 key={t.key}
                 onClick={() => {
-                  setActiveTab(t.key as TransactionType | 'all');
+                  setActiveTab(t.key as TransactionType | 'investment' | 'all');
                   setCurrentPage(1);
                 }}
                 className={`px-3 py-1.5 text-xs font-semibold rounded-md transition cursor-pointer ${
@@ -326,10 +331,22 @@ export const TransactionsView: React.FC<TransactionsViewProps> = ({
                             ? 'success'
                             : trx.type === 'expense'
                             ? 'destructive'
+                            : trx.type === 'investment_buy'
+                            ? 'warning'
+                            : trx.type === 'investment_sell'
+                            ? 'success'
                             : 'secondary'
                         }
                       >
-                        {trx.type === 'income' ? 'Masuk' : trx.type === 'expense' ? 'Keluar' : 'Transfer'}
+                        {trx.type === 'income'
+                          ? 'Masuk'
+                          : trx.type === 'expense'
+                          ? 'Keluar'
+                          : trx.type === 'transfer'
+                          ? 'Transfer'
+                          : trx.type === 'investment_buy'
+                          ? 'Beli Investasi'
+                          : 'Jual Investasi'}
                       </Badge>
                     </td>
                     <td className="py-3 px-4 text-right whitespace-nowrap">
@@ -341,20 +358,32 @@ export const TransactionsView: React.FC<TransactionsViewProps> = ({
                     </td>
                     <td className="py-3 px-4 text-center">
                       <div className="flex items-center justify-center gap-1">
-                        <button
-                          onClick={() => onEditTransaction(trx)}
-                          className="p-1 rounded text-zinc-400 hover:text-zinc-700 hover:bg-zinc-100 dark:hover:bg-zinc-800"
-                          title="Ubah transaksi"
-                        >
-                          <Edit2 className="h-3.5 w-3.5" />
-                        </button>
-                        <button
-                          onClick={() => setDeleteTarget(trx)}
-                          className="p-1 rounded text-zinc-400 hover:text-rose-600 hover:bg-rose-50 dark:hover:bg-rose-950/20"
-                          title="Hapus transaksi"
-                        >
-                          <Trash2 className="h-3.5 w-3.5" />
-                        </button>
+                        {trx.type === 'investment_buy' || trx.type === 'investment_sell' ? (
+                          <button
+                            onClick={() => navigate('/investments')}
+                            className="p-1 rounded text-zinc-400 hover:text-emerald-600 hover:bg-emerald-50 dark:hover:bg-emerald-950/20"
+                            title="Kelola di Portofolio Investasi"
+                          >
+                            <TrendingUp className="h-3.5 w-3.5" />
+                          </button>
+                        ) : (
+                          <>
+                            <button
+                              onClick={() => onEditTransaction(trx)}
+                              className="p-1 rounded text-zinc-400 hover:text-zinc-700 hover:bg-zinc-100 dark:hover:bg-zinc-800"
+                              title="Ubah transaksi"
+                            >
+                              <Edit2 className="h-3.5 w-3.5" />
+                            </button>
+                            <button
+                              onClick={() => setDeleteTarget(trx)}
+                              className="p-1 rounded text-zinc-400 hover:text-rose-600 hover:bg-rose-50 dark:hover:bg-rose-950/20"
+                              title="Hapus transaksi"
+                            >
+                              <Trash2 className="h-3.5 w-3.5" />
+                            </button>
+                          </>
+                        )}
                       </div>
                     </td>
                   </tr>
@@ -375,6 +404,8 @@ export const TransactionsView: React.FC<TransactionsViewProps> = ({
                           ? 'bg-emerald-50 dark:bg-emerald-950/40 text-emerald-600'
                           : trx.type === 'expense'
                           ? 'bg-rose-50 dark:bg-rose-950/40 text-rose-600'
+                          : trx.type === 'investment_buy' || trx.type === 'investment_sell'
+                          ? 'bg-amber-50 dark:bg-amber-950/40 text-amber-600'
                           : 'bg-sky-50 dark:bg-sky-950/40 text-sky-600'
                       }`}
                     >
@@ -382,8 +413,10 @@ export const TransactionsView: React.FC<TransactionsViewProps> = ({
                         <ArrowDownLeft className="h-4 w-4" />
                       ) : trx.type === 'expense' ? (
                         <ArrowUpRight className="h-4 w-4" />
-                      ) : (
+                      ) : trx.type === 'transfer' ? (
                         <ArrowLeftRight className="h-4 w-4" />
+                      ) : (
+                        <TrendingUp className="h-4 w-4" />
                       )}
                     </div>
                     <div>
@@ -405,18 +438,30 @@ export const TransactionsView: React.FC<TransactionsViewProps> = ({
                 <div className="flex items-center justify-between pt-2 border-t border-zinc-100 dark:border-zinc-800 text-[11px] text-zinc-500">
                   <span>{trx.categoryName || (trx.type === 'transfer' ? 'Transfer Saldo' : 'Lainnya')}</span>
                   <div className="flex items-center gap-2">
-                    <button
-                      onClick={() => onEditTransaction(trx)}
-                      className="text-zinc-500 hover:text-zinc-800 p-1"
-                    >
-                      Ubah
-                    </button>
-                    <button
-                      onClick={() => setDeleteTarget(trx)}
-                      className="text-rose-500 hover:text-rose-700 p-1"
-                    >
-                      Hapus
-                    </button>
+                    {trx.type === 'investment_buy' || trx.type === 'investment_sell' ? (
+                      <button
+                        onClick={() => navigate('/investments')}
+                        className="text-emerald-600 hover:text-emerald-700 p-1 flex items-center gap-1"
+                      >
+                        <Lock className="h-3 w-3" />
+                        Portofolio
+                      </button>
+                    ) : (
+                      <>
+                        <button
+                          onClick={() => onEditTransaction(trx)}
+                          className="text-zinc-500 hover:text-zinc-800 p-1"
+                        >
+                          Ubah
+                        </button>
+                        <button
+                          onClick={() => setDeleteTarget(trx)}
+                          className="text-rose-500 hover:text-rose-700 p-1"
+                        >
+                          Hapus
+                        </button>
+                      </>
+                    )}
                   </div>
                 </div>
               </Card>

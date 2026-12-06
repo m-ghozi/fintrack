@@ -16,6 +16,7 @@ import { SavingsModule } from './savings/savings.module';
 import { DebtsModule } from './debts/debts.module';
 import { RecurringModule } from './recurring/recurring.module';
 import { ReportsModule } from './reports/reports.module';
+import { InvestmentsModule } from './investments/investments.module';
 
 @Module({
   imports: [
@@ -35,6 +36,7 @@ import { ReportsModule } from './reports/reports.module';
     DebtsModule,
     RecurringModule,
     ReportsModule,
+    InvestmentsModule,
   ],
   providers: [
     { provide: APP_GUARD, useClass: ThrottlerGuard },

@@ -1,6 +1,11 @@
 import { useQuery, useMutation, useQueryClient } from '@tanstack/react-query';
 import { authService } from '@/src/lib/api/auth';
-import { LoginCredentials, RegisterCredentials, User } from '@/src/types/auth';
+import {
+  ChangePasswordCredentials,
+  LoginCredentials,
+  RegisterCredentials,
+  User,
+} from '@/src/types/auth';
 
 export const AUTH_QUERY_KEY = ['currentUser'];
 
@@ -41,6 +46,12 @@ export function useUpdateProfile() {
     onSuccess: (user: User) => {
       queryClient.setQueryData(AUTH_QUERY_KEY, user);
     },
+  });
+}
+
+export function useChangePassword() {
+  return useMutation({
+    mutationFn: (dto: ChangePasswordCredentials) => authService.changePassword(dto),
   });
 }
 

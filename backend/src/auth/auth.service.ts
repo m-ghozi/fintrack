@@ -6,6 +6,7 @@ import { AuthPrismaService } from '../prisma/auth-prisma.service';
 import { LoginDto } from './dto/login.dto';
 import { RegisterDto } from './dto/register.dto';
 import { UpdateProfileDto } from './dto/update-profile.dto';
+import { ChangePasswordDto } from './dto/change-password.dto';
 
 /** Starter categories created for every new user (matches the mock seed set). */
 const DEFAULT_CATEGORIES = [
@@ -84,6 +85,23 @@ export class AuthService {
       },
       select: { id: true, name: true, email: true, role: true, createdAt: true },
     });
+  }
+
+  async changePassword(userId: string, dto: ChangePasswordDto) {
+    const user = await this.prisma.db.user.findUnique({
+      where: { id: userId },
+      select: { passwordHash: true },
+    });
+    if (!user) throw new UnauthorizedException('Sesi tidak valid');
+    if (!(await bcrypt.compare(dto.currentPassword, user.passwordHash))) {
+      throw new UnauthorizedException('Password saat ini salah');
+    }
+    const passwordHash = await bcrypt.hash(dto.newPassword, 10);
+    await this.prisma.db.user.update({
+      where: { id: userId },
+      data: { passwordHash },
+    });
+    return { message: 'Password berhasil diperbarui' };
   }
 
   private issueToken(user: {

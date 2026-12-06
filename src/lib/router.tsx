@@ -4,6 +4,7 @@ export type AppRoute =
   | '/dashboard'
   | '/transactions'
   | '/accounts'
+  | '/investments'
   | '/categories'
   | '/budgets'
   | '/savings'
@@ -32,6 +33,7 @@ function normalizePath(path: string): AppRoute {
     '/dashboard',
     '/transactions',
     '/accounts',
+    '/investments',
     '/categories',
     '/budgets',
     '/savings',

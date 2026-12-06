@@ -122,6 +122,19 @@ Seluruh interaksi frontend mengacu pada spesifikasi ini.
   }
   ```
 
+### PATCH `/auth/password`
+- **Tujuan**: Mengganti password pengguna yang sedang login.
+- **Auth**: Bearer Token
+- **Request Body**:
+  ```json
+  {
+    "currentPassword": "password-lama",
+    "newPassword": "password-baru-minimal-8"
+  }
+  ```
+- **Response 200**: `{ "success": true, "data": { "message": "Password berhasil diperbarui" } }`
+- **Error**: `401` bila `currentPassword` salah.
+
 ---
 
 ## 3. Rekening & Sumber Uang (`/accounts`)
@@ -420,6 +433,7 @@ Seluruh interaksi frontend mengacu pada spesifikasi ini.
   - `savingGoals`
   - `upcomingItems` (recurring + hutang jatuh tempo)
   - `recentTransactions` (5-10 transaksi terakhir)
+  - `investmentSummary` (nilai pasar, modal, P/L, dan alokasi portofolio)
 
 ### GET `/reports/summary`
 - **Query Params**: `period=this_month|3_months|6_months|this_year|custom`
@@ -428,5 +442,44 @@ Seluruh interaksi frontend mengacu pada spesifikasi ini.
   `cashFlowHistory` (harian bila rentang ≤ 62 hari, selain itu bulanan),
   `expenseByCategory`, `incomeByCategory`, dan `netWorth`
   (`totalAssets`, `totalLiabilities`, `netWorth`, `assetsBreakdown`,
-  `liabilitiesBreakdown`). Aset mencakup saldo rekening non-kartu-kredit dan
-  piutang; liabilitas mencakup kartu kredit dan hutang yang belum lunas.
+  `liabilitiesBreakdown`). Aset mencakup saldo rekening non-kartu-kredit,
+  nilai pasar portofolio investasi, dan piutang; liabilitas mencakup kartu
+  kredit dan hutang yang belum lunas.
+
+---
+
+## 11. Portofolio Investasi (`/investments`)
+
+Semua endpoint memerlukan Bearer Token. Transaksi investasi memakai tipe
+`investment_buy` / `investment_sell` dan tidak masuk laporan pemasukan/pengeluaran.
+
+### GET `/investments`
+- **Query Params**: `includeArchived=true|false` (default `false`).
+- Mengembalikan daftar holding beserta `transactions` dan 24 `valuations` terakhir.
+
+### GET `/investments/summary`
+- Mengembalikan `totalValue`, `totalCost`, `unrealizedPnl`, `unrealizedPct`,
+  `realizedPnl`, `totalPnl`, `holdingCount`, `allocation[]`, dan `items[]`.
+
+### POST `/investments`
+- Body: `name`, `type` (`mutual_fund|gold|stock|bond|crypto|deposit|other`),
+  `platform?`, `symbol?`, `unit?`, `quantity?`, `totalCost?`, `currentPrice?`,
+  `currentValue?`, `notes?`.
+
+### PATCH `/investments/:id` & DELETE `/investments/:id`
+- `PATCH` menerima field holding yang dapat diubah dan `isArchived`.
+- `DELETE` menghapus holding beserta riwayat investasinya; transaksi kas di rekening tetap ada.
+
+### POST `/investments/:id/transactions`
+- Body: `type` (`buy|sell`), `quantity`, `price?`/`amount?`, `fee?`, `date`,
+  `accountId?`, `notes?`.
+- `price` mendukung hingga 4 desimal, sehingga NAV reksa dana (mis. `1573.58`)
+  dapat disimpan tanpa pembulatan.
+- Bila `accountId` diisi, backend ikut membuat transaksi kas `investment_buy`
+  atau `investment_sell` pada rekening tersebut.
+
+### POST `/investments/:id/valuations`
+- Body: `value?`/`price?`, `date`, `notes?`.
+- Bila hanya `price` diisi, `value` dihitung dari `quantity × price`. `price`
+  mendukung hingga 4 desimal (NAV reksa dana).
+- Memperbarui `currentValue`/`currentPrice` holding dan menyimpan snapshot valuasi.
