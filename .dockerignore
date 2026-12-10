@@ -1,0 +1,35 @@
+# Dependencies & build output
+node_modules/
+**/node_modules/
+dist/
+**/dist/
+dev-dist/
+coverage/
+
+# Local/deployment secrets — never bake into images
+.env
+.env.*
+**/.env
+**/.env.*
+!.env.example
+!**/.env.example
+
+# Git & editor noise
+.git/
+.github/
+.claude/
+.vscode/
+.idea/
+*.log
+.DS_Store
+
+# Local ops artifacts
+deploy.sh
+frontend_server.py
+*.service
+backend/tunnel.yml
+export/
+*.zip
+
+# Docs & benchmarks are not needed to build the app
+docs/
