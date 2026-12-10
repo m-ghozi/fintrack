@@ -5,6 +5,7 @@ import {
   LayoutDashboard,
   ArrowLeftRight,
   Wallet,
+  TrendingUp,
   Tag,
   PieChart,
   Target,
@@ -85,6 +86,7 @@ export const Sidebar: React.FC = () => {
         title: 'Manajemen Keuangan',
         items: [
           { title: 'Rekening & Dompet', href: '/accounts', icon: <Wallet className="h-4 w-4" /> },
+          { title: 'Portofolio Investasi', href: '/investments', icon: <TrendingUp className="h-4 w-4" /> },
           { title: 'Kategori', href: '/categories', icon: <Tag className="h-4 w-4" /> },
           { title: 'Anggaran (Budget)', href: '/budgets', icon: <PieChart className="h-4 w-4" /> },
           { title: 'Target Tabungan', href: '/savings', icon: <Target className="h-4 w-4" /> },

@@ -1,5 +1,5 @@
 import React, { useState, useEffect } from 'react';
-import { useCurrentUser, useLogout, useUpdateProfile } from '@/src/hooks/useAuth';
+import { useChangePassword, useCurrentUser, useLogout, useUpdateProfile } from '@/src/hooks/useAuth';
 import { useBalancePrivacy } from '@/src/lib/privacy';
 import { useRouter } from '@/src/lib/router';
 import { PageHeader } from '@/src/components/shared/PageHeader';
@@ -8,12 +8,13 @@ import { Button } from '@/src/components/ui/button';
 import { Input } from '@/src/components/ui/input';
 import { Badge } from '@/src/components/ui/badge';
 import { PWAInstallButton } from '@/src/components/shared/PWAInstallButton';
-import { User, Bell, Shield, Sliders, Moon, Sun, Monitor, LogOut, Eye, EyeOff } from 'lucide-react';
+import { User, Shield, Sliders, LogOut, Eye, EyeOff, KeyRound } from 'lucide-react';
 
 export const SettingsView: React.FC = () => {
   const { data: user } = useCurrentUser();
   const logoutMutation = useLogout();
   const updateProfileMutation = useUpdateProfile();
+  const changePasswordMutation = useChangePassword();
   const { isHidden, toggle: togglePrivacy } = useBalancePrivacy();
   const { navigate } = useRouter();
 
@@ -27,6 +28,13 @@ export const SettingsView: React.FC = () => {
   const [language, setLanguage] = useState('id');
   const [dateFormat, setDateFormat] = useState('dd MMM yyyy');
   const [startOfWeek, setStartOfWeek] = useState('Senin');
+
+  // Password form state
+  const [currentPassword, setCurrentPassword] = useState('');
+  const [newPassword, setNewPassword] = useState('');
+  const [confirmPassword, setConfirmPassword] = useState('');
+  const [passwordMessage, setPasswordMessage] = useState('');
+  const [passwordError, setPasswordError] = useState('');
 
   // Appearance state
   const [theme, setTheme] = useState<'light' | 'dark' | 'system'>('system');
@@ -47,6 +55,34 @@ export const SettingsView: React.FC = () => {
       setSavedMessage(err instanceof Error ? err.message : 'Gagal memperbarui profil.');
     }
     setTimeout(() => setSavedMessage(''), 3000);
+  };
+
+  const handleChangePassword = async (e: React.FormEvent) => {
+    e.preventDefault();
+    setPasswordMessage('');
+    setPasswordError('');
+
+    if (newPassword.length < 8) {
+      setPasswordError('Password baru minimal 8 karakter.');
+      return;
+    }
+    if (newPassword !== confirmPassword) {
+      setPasswordError('Konfirmasi password tidak cocok.');
+      return;
+    }
+
+    try {
+      const res = await changePasswordMutation.mutateAsync({
+        currentPassword,
+        newPassword,
+      });
+      setPasswordMessage(res.message);
+      setCurrentPassword('');
+      setNewPassword('');
+      setConfirmPassword('');
+    } catch (err) {
+      setPasswordError(err instanceof Error ? err.message : 'Gagal mengganti password.');
+    }
   };
 
   const handleLogout = async () => {
@@ -215,6 +251,73 @@ export const SettingsView: React.FC = () => {
             </p>
             <PWAInstallButton />
           </div>
+        </CardContent>
+      </Card>
+
+      {/* Change Password */}
+      <Card>
+        <CardHeader>
+          <div className="flex items-center gap-2">
+            <KeyRound className="h-4 w-4 text-emerald-600" />
+            <CardTitle className="text-base font-semibold">Ganti Password</CardTitle>
+          </div>
+          <p className="text-xs text-zinc-500">Perbarui kata sandi akun Anda secara berkala</p>
+        </CardHeader>
+        <CardContent>
+          <form onSubmit={handleChangePassword} className="space-y-4 max-w-lg">
+            <div>
+              <label className="block text-xs font-medium text-zinc-700 dark:text-zinc-300 mb-1">
+                Password Saat Ini
+              </label>
+              <Input
+                type="password"
+                autoComplete="current-password"
+                value={currentPassword}
+                onChange={(e) => setCurrentPassword(e.target.value)}
+                required
+              />
+            </div>
+
+            <div className="grid grid-cols-1 sm:grid-cols-2 gap-4">
+              <div>
+                <label className="block text-xs font-medium text-zinc-700 dark:text-zinc-300 mb-1">
+                  Password Baru
+                </label>
+                <Input
+                  type="password"
+                  autoComplete="new-password"
+                  value={newPassword}
+                  onChange={(e) => setNewPassword(e.target.value)}
+                  minLength={8}
+                  required
+                />
+              </div>
+              <div>
+                <label className="block text-xs font-medium text-zinc-700 dark:text-zinc-300 mb-1">
+                  Konfirmasi Password Baru
+                </label>
+                <Input
+                  type="password"
+                  autoComplete="new-password"
+                  value={confirmPassword}
+                  onChange={(e) => setConfirmPassword(e.target.value)}
+                  minLength={8}
+                  required
+                />
+              </div>
+            </div>
+
+            {passwordError && (
+              <p className="text-xs text-rose-600 font-semibold">{passwordError}</p>
+            )}
+            {passwordMessage && (
+              <p className="text-xs text-emerald-600 font-semibold">{passwordMessage}</p>
+            )}
+
+            <Button type="submit" size="sm" isLoading={changePasswordMutation.isPending}>
+              Simpan Password Baru
+            </Button>
+          </form>
         </CardContent>
       </Card>
 

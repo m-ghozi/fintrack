@@ -20,6 +20,8 @@ enum TransactionType {
   income
   expense
   transfer
+  investment_buy
+  investment_sell
 }
 
 enum TransactionStatus {
@@ -38,6 +40,21 @@ enum Frequency {
   weekly
   monthly
   yearly
+}
+
+enum InvestmentType {
+  mutual_fund
+  gold
+  stock
+  bond
+  crypto
+  deposit
+  other
+}
+
+enum InvestmentTransactionType {
+  buy
+  sell
 }
 
 enum DebtType {
@@ -61,15 +78,18 @@ model User {
   createdAt    DateTime @default(now())
   updatedAt    DateTime @updatedAt
 
-  accounts             Account[]
-  categories           Category[]
-  transactions         Transaction[]
-  budgets              Budget[]
-  savings              SavingGoal[]
-  savingsContributions SavingsContribution[]
-  debts                Debt[]
-  debtPayments         DebtPayment[]
-  recurrings           Recurring[]
+  accounts               Account[]
+  categories             Category[]
+  transactions           Transaction[]
+  budgets                Budget[]
+  savings                SavingGoal[]
+  savingsContributions   SavingsContribution[]
+  debts                  Debt[]
+  debtPayments           DebtPayment[]
+  recurrings             Recurring[]
+  investmentHoldings     InvestmentHolding[]
+  investmentTransactions InvestmentTransaction[]
+  investmentValuations   InvestmentValuation[]
 }
 
 model Account {
@@ -124,32 +144,92 @@ model Category {
 }
 
 model Transaction {
-  id          String            @id @default(cuid())
-  userId      String
-  user        User              @relation(fields: [userId], references: [id], onDelete: Cascade)
-  type        TransactionType
-  amount      Int
-  date        DateTime          @db.Date
-  accountId   String
-  account     Account           @relation("fromAccount", fields: [accountId], references: [id], onDelete: Restrict)
-  toAccountId String?
-  toAccount   Account?          @relation("toAccount", fields: [toAccountId], references: [id], onDelete: Restrict)
-  categoryId  String?
-  category    Category?         @relation(fields: [categoryId], references: [id], onDelete: SetNull)
-  description String
-  merchant    String?
-  notes       String?
-  tags        String[]          @default([])
+  id            String            @id @default(cuid())
+  userId        String
+  user          User              @relation(fields: [userId], references: [id], onDelete: Cascade)
+  type          TransactionType
+  amount        Int
+  date          DateTime          @db.Date
+  accountId     String
+  account       Account           @relation("fromAccount", fields: [accountId], references: [id], onDelete: Restrict)
+  toAccountId   String?
+  toAccount     Account?          @relation("toAccount", fields: [toAccountId], references: [id], onDelete: Restrict)
+  categoryId    String?
+  category      Category?         @relation(fields: [categoryId], references: [id], onDelete: SetNull)
+  description   String
+  merchant      String?
+  notes         String?
+  tags          String[]          @default([])
   attachmentUrl String?
-  status      TransactionStatus @default(completed)
-  createdAt   DateTime          @default(now())
-  updatedAt   DateTime          @updatedAt
+  status        TransactionStatus @default(completed)
+  createdAt     DateTime          @default(now())
+  updatedAt     DateTime          @updatedAt
 
   @@index([userId, date(sort: Desc)])
   @@index([userId, type])
   @@index([accountId])
   @@index([categoryId])
   @@index([toAccountId])
+}
+
+model InvestmentHolding {
+  id           String         @id @default(cuid())
+  userId       String
+  user         User           @relation(fields: [userId], references: [id], onDelete: Cascade)
+  name         String
+  type         InvestmentType
+  platform     String?
+  symbol       String?
+  unit         String         @default("unit")
+  quantity     Decimal        @default(0) @db.Decimal(24, 8)
+  totalCost    Int            @default(0)
+  currentPrice Decimal        @default(0) @db.Decimal(24, 4)
+  currentValue Int            @default(0)
+  lastValuedAt DateTime?      @db.Date
+  notes        String?
+  isArchived   Boolean        @default(false)
+  createdAt    DateTime       @default(now())
+  updatedAt    DateTime       @updatedAt
+
+  transactions InvestmentTransaction[]
+  valuations   InvestmentValuation[]
+
+  @@index([userId, isArchived])
+}
+
+model InvestmentTransaction {
+  id                String                    @id @default(cuid())
+  userId            String
+  user              User                      @relation(fields: [userId], references: [id], onDelete: Cascade)
+  holdingId         String
+  holding           InvestmentHolding         @relation(fields: [holdingId], references: [id], onDelete: Cascade)
+  type              InvestmentTransactionType
+  quantity          Decimal                   @db.Decimal(24, 8)
+  price             Decimal                   @db.Decimal(24, 4)
+  amount            Int
+  fee               Int                       @default(0)
+  realizedPnl       Int                       @default(0)
+  date              DateTime                  @db.Date
+  notes             String?
+  cashTransactionId String?
+  createdAt         DateTime                  @default(now())
+
+  @@index([userId, holdingId, date(sort: Desc)])
+}
+
+model InvestmentValuation {
+  id        String            @id @default(cuid())
+  userId    String
+  user      User              @relation(fields: [userId], references: [id], onDelete: Cascade)
+  holdingId String
+  holding   InvestmentHolding @relation(fields: [holdingId], references: [id], onDelete: Cascade)
+  value     Int
+  price     Decimal?          @db.Decimal(24, 4)
+  date      DateTime          @db.Date
+  notes     String?
+  createdAt DateTime          @default(now())
+
+  @@index([userId, holdingId, date(sort: Desc)])
 }
 
 model Budget {
@@ -274,4 +354,3 @@ model Recurring {
   @@index([accountId])
   @@index([categoryId])
 }
-

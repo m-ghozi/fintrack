@@ -13,6 +13,7 @@ dijalankan.
 | 1 | `002_hardening.sql` | Idempoten, aman diulang. |
 | 2 | `verify.sql` | Read-only, tidak mengubah apa pun. |
 | 3 (opsional) | `003_composite_fk_optional.sql` | Baca peringatan di header file. |
+| 4 | `004_investments.sql` | Idempoten, aman diulang. Grant + policy tabel investasi. |
 
 ## 002_hardening.sql
 

@@ -2,6 +2,7 @@ import { Transaction } from './transaction';
 import { Budget } from './budget';
 import { SavingGoal } from './saving';
 import { MonthlyCashFlow, ExpenseByCategoryReport } from './report';
+import { InvestmentSummary } from './investment';
 
 export interface DashboardUpcomingItem {
   id: string;
@@ -26,4 +27,5 @@ export interface DashboardData {
   savingGoals: SavingGoal[];
   upcomingItems: DashboardUpcomingItem[];
   recentTransactions: Transaction[];
+  investmentSummary?: InvestmentSummary;
 }

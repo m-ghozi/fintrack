@@ -57,6 +57,22 @@ export function formatCurrency(
 }
 
 /**
+ * Format a unit price (NAV, gold price per gram) with up to 4 decimals.
+ * Unlike formatCurrency, this keeps fractional rupiah precision.
+ */
+export function formatPrice(
+  amount: number | null | undefined,
+  maximumFractionDigits: number = 4,
+): string {
+  if (amount === null || amount === undefined || isNaN(amount)) {
+    return 'Rp 0';
+  }
+  return `Rp ${new Intl.NumberFormat('id-ID', {
+    maximumFractionDigits,
+  }).format(amount)}`;
+}
+
+/**
  * Format date string or Date object using Indonesian locale
  */
 export function formatDate(

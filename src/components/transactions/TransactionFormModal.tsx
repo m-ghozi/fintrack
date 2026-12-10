@@ -15,7 +15,7 @@ import { CurrencyInput } from '@/src/components/shared/CurrencyInput';
 import { useAccounts } from '@/src/hooks/useAccounts';
 import { useCategories } from '@/src/hooks/useCategories';
 import { useCreateTransaction, useUpdateTransaction } from '@/src/hooks/useTransactions';
-import { Transaction, TransactionType } from '@/src/types/transaction';
+import { Transaction } from '@/src/types/transaction';
 import { cn } from '@/src/lib/utils';
 
 const transactionSchema = z
@@ -53,7 +53,7 @@ interface TransactionFormModalProps {
   open: boolean;
   onOpenChange: (open: boolean) => void;
   transactionToEdit?: Transaction | null;
-  defaultType?: TransactionType;
+  defaultType?: 'income' | 'expense' | 'transfer';
 }
 
 export const TransactionFormModal: React.FC<TransactionFormModalProps> = ({
@@ -95,7 +95,12 @@ export const TransactionFormModal: React.FC<TransactionFormModalProps> = ({
   useEffect(() => {
     if (transactionToEdit) {
       reset({
-        type: transactionToEdit.type,
+        type:
+          transactionToEdit.type === 'income' ||
+          transactionToEdit.type === 'expense' ||
+          transactionToEdit.type === 'transfer'
+            ? transactionToEdit.type
+            : 'expense',
         amount: transactionToEdit.amount,
         date: transactionToEdit.date.slice(0, 10),
         accountId: transactionToEdit.accountId,
@@ -161,7 +166,7 @@ export const TransactionFormModal: React.FC<TransactionFormModalProps> = ({
       <form onSubmit={handleSubmit(onSubmit)} className="space-y-4">
         {/* Type Selector Tabs */}
         <div className="grid grid-cols-3 gap-1 p-1 bg-zinc-100 dark:bg-zinc-800 rounded-lg">
-          {(['expense', 'income', 'transfer'] as TransactionType[]).map((t) => (
+          {(['expense', 'income', 'transfer'] as const).map((t) => (
             <button
               key={t}
               type="button"

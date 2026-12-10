@@ -1,4 +1,9 @@
-export type TransactionType = 'income' | 'expense' | 'transfer';
+export type TransactionType =
+  | 'income'
+  | 'expense'
+  | 'transfer'
+  | 'investment_buy'
+  | 'investment_sell';
 export type TransactionStatus = 'completed' | 'pending' | 'cancelled';
 
 export interface Transaction {
@@ -46,7 +51,7 @@ export interface TransactionFilters {
   page?: number;
   limit?: number;
   search?: string;
-  type?: TransactionType | 'all';
+  type?: TransactionType | 'investment' | 'all';
   accountId?: string;
   categoryId?: string;
   startDate?: string;

@@ -376,8 +376,10 @@ export const DashboardView: React.FC<{
                         <ArrowDownLeft className="h-4 w-4" />
                       ) : trx.type === 'expense' ? (
                         <ArrowUpRight className="h-4 w-4" />
-                      ) : (
+                      ) : trx.type === 'transfer' ? (
                         <ArrowLeftRight className="h-4 w-4" />
+                      ) : (
+                        <TrendingUp className="h-4 w-4" />
                       )}
                     </div>
                     <div>
@@ -385,7 +387,13 @@ export const DashboardView: React.FC<{
                         {trx.description}
                       </p>
                       <p className="text-[11px] text-zinc-400">
-                        {trx.accountName} {trx.categoryName ? `• ${trx.categoryName}` : ''} • {formatDate(trx.date)}
+                        {trx.accountName}{' '}
+                        {trx.type === 'investment_buy' || trx.type === 'investment_sell'
+                          ? '• Investasi'
+                          : trx.categoryName
+                          ? `• ${trx.categoryName}`
+                          : ''}{' '}
+                        • {formatDate(trx.date)}
                       </p>
                     </div>
                   </div>

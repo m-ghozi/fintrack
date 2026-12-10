@@ -59,15 +59,24 @@ Aplikasi ini menggunakan **Bahasa Indonesia** dan mata uang **Rupiah (IDR)** seb
     - Analisis arus kas bulanan berbasis grafik Recharts.
     - Kalkulasi **Net Worth**: Total Aset (Aktiva) dikurangi Total Liabilitas (Pasiva).
 
-11. **Perencanaan Finansial (Financial Planning)**:
+11. **Portofolio Investasi**:
+    - Pencatatan kepemilikan reksa dana, emas, saham, obligasi, kripto, dan deposito.
+    - Pemisahan **modal** vs **nilai pasar** sehingga selisih spread beli/jual terlihat sebagai untung/rugi belum terealisasi.
+    - Pembelian/penjualan opsional terhubung ke rekening sehingga arus kas tercatat, tanpa dihitung sebagai pengeluaran konsumsi.
+    - Alokasi aset per jenis, riwayat valuasi, dan ringkasan P/L realisasi.
+
+12. **Ganti Password**:
+    - Perbarui kata sandi langsung dari halaman Pengaturan dengan verifikasi password lama.
+
+13. **Perencanaan Finansial (Financial Planning)**:
     - Kalkulator kerangka alokasi 50/30/20 (Kebutuhan 50%, Keinginan 30%, Tabungan/Investasi 20%).
     - Tolok ukur dana darurat 6 bulan pengeluaran pokok.
 
-12. **Mode Sensor Privasi (Hide Balance)**:
+14. **Mode Sensor Privasi (Hide Balance)**:
     - Sembunyikan saldo hanya dengan 1 sentuhan (ikon mata pada top bar).
     - Nilai disamarkan menjadi `Rp ••••••••` dan tersimpan persisten di penyimpanan lokal.
 
-13. **PWA (Progressive Web App)**:
+15. **PWA (Progressive Web App)**:
     - Manifest, service worker auto-update, icon maskable, tombol instalasi in-app, serta panduan untuk perangkat iOS Safari.
 
 ---

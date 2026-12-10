@@ -81,6 +81,10 @@ export class AccountsService {
       } else if (row.type === 'transfer') {
         apply(row.accountId, -amount);
         apply(row.toAccountId, amount);
+      } else if (row.type === 'investment_buy') {
+        apply(row.accountId, -amount);
+      } else if (row.type === 'investment_sell') {
+        apply(row.accountId, amount);
       }
     }
     return balances;

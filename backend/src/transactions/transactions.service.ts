@@ -75,7 +75,11 @@ export class TransactionsService {
 
     const where: Prisma.TransactionWhereInput = {
       userId,
-      ...(q.type && q.type !== 'all' ? { type: q.type } : {}),
+      ...(q.type && q.type !== 'all'
+        ? q.type === 'investment'
+          ? { type: { in: ['investment_buy', 'investment_sell'] } }
+          : { type: q.type }
+        : {}),
       ...(q.accountId ? { accountId: q.accountId } : {}),
       ...(categoryIds ? { categoryId: { in: categoryIds } } : {}),
       ...(q.startDate || q.endDate
@@ -129,7 +133,10 @@ export class TransactionsService {
         date: new Date(dto.date),
         accountId: dto.accountId,
         toAccountId: dto.type === 'transfer' ? dto.toAccountId : null,
-        categoryId: dto.type === 'transfer' ? null : dto.categoryId,
+        categoryId:
+          dto.type === 'transfer' || dto.type.startsWith('investment')
+            ? null
+            : dto.categoryId,
         description: dto.description,
         merchant: dto.merchant,
         tags: dto.tags ?? [],
@@ -162,7 +169,12 @@ export class TransactionsService {
         ...(dto.date ? { date: new Date(dto.date) } : {}),
         ...(dto.accountId ? { accountId: dto.accountId } : {}),
         ...(dto.toAccountId !== undefined ? { toAccountId: type === 'transfer' ? dto.toAccountId : null } : {}),
-        ...(dto.categoryId !== undefined ? { categoryId: type === 'transfer' ? null : dto.categoryId } : {}),
+        ...(dto.categoryId !== undefined
+          ? {
+              categoryId:
+                type === 'transfer' || type.startsWith('investment') ? null : dto.categoryId,
+            }
+          : {}),
         ...(dto.description ? { description: dto.description } : {}),
         ...(dto.merchant !== undefined ? { merchant: dto.merchant } : {}),
         ...(dto.tags ? { tags: dto.tags } : {}),
@@ -186,16 +198,20 @@ export class TransactionsService {
     accountId: string,
     toAccountId: string | undefined,
     categoryId: string | undefined,
-    type: 'income' | 'expense' | 'transfer',
+    type: 'income' | 'expense' | 'transfer' | 'investment_buy' | 'investment_sell',
   ) {
+    const isInvestment = type.startsWith('investment');
     if (type === 'transfer' && !toAccountId) {
       throw new BadRequestException('Transfer memerlukan toAccountId');
     }
     if (type !== 'transfer' && toAccountId) {
       throw new BadRequestException('toAccountId hanya untuk transfer');
     }
-    if (type !== 'transfer' && !categoryId) {
+    if ((type === 'income' || type === 'expense') && !categoryId) {
       throw new BadRequestException('Kategori wajib untuk income/expense');
+    }
+    if (isInvestment && categoryId) {
+      throw new BadRequestException('Transaksi investasi tidak memakai kategori');
     }
     if (toAccountId && toAccountId === accountId) {
       throw new BadRequestException('Rekening tujuan tidak boleh sama');

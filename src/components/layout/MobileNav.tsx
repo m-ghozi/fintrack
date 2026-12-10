@@ -6,6 +6,7 @@ import {
   ArrowLeftRight,
   Plus,
   Wallet,
+  TrendingUp,
   Menu,
   X,
   PieChart,
@@ -47,6 +48,7 @@ export const MobileNav: React.FC<MobileNavProps> = ({
   ];
 
   const moreMenuItems: { title: string; href: AppRoute; icon: React.ReactNode }[] = [
+    { title: 'Portofolio Investasi', href: '/investments', icon: <TrendingUp className="h-4 w-4" /> },
     { title: 'Anggaran (Budgets)', href: '/budgets', icon: <PieChart className="h-4 w-4" /> },
     { title: 'Target Tabungan', href: '/savings', icon: <Target className="h-4 w-4" /> },
     { title: 'Hutang & Piutang', href: '/debts', icon: <Scale className="h-4 w-4" /> },

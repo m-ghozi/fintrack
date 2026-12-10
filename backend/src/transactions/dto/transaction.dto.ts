@@ -11,8 +11,8 @@ import {
 } from 'class-validator';
 
 export class CreateTransactionDto {
-  @IsEnum(['income', 'expense', 'transfer'])
-  type: 'income' | 'expense' | 'transfer';
+  @IsEnum(['income', 'expense', 'transfer', 'investment_buy', 'investment_sell'])
+  type: 'income' | 'expense' | 'transfer' | 'investment_buy' | 'investment_sell';
 
   @IsInt()
   @Min(1)
@@ -59,8 +59,8 @@ export class CreateTransactionDto {
 
 export class UpdateTransactionDto {
   @IsOptional()
-  @IsEnum(['income', 'expense', 'transfer'])
-  type?: 'income' | 'expense' | 'transfer';
+  @IsEnum(['income', 'expense', 'transfer', 'investment_buy', 'investment_sell'])
+  type?: 'income' | 'expense' | 'transfer' | 'investment_buy' | 'investment_sell';
 
   @IsOptional()
   @IsInt()
@@ -120,7 +120,7 @@ export class FindTransactionsQueryDto {
   search?: string;
 
   @IsOptional()
-  type?: 'income' | 'expense' | 'transfer' | 'all';
+  type?: 'income' | 'expense' | 'transfer' | 'investment' | 'investment_buy' | 'investment_sell' | 'all';
 
   @IsOptional()
   accountId?: string;
