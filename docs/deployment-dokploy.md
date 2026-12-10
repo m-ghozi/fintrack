@@ -219,6 +219,15 @@ curl -sS -o /dev/null -w '%{http_code}\n' https://api-fintrack.shirolabs.my.id/a
 **rebuild + redeploy**, bukan sekadar restart. Wajib menyertakan prefiks
 `/api/v1` dan tanpa trailing slash.
 
+Dockerfile sengaja **gagal build** kalau argumen ini kosong:
+
+```
+FATAL: VITE_API_URL build arg is required (e.g. https://api.example.com/api/v1)
+```
+
+Saat build berhasil, log juga mencetak `Building with VITE_API_URL=...` supaya
+nilai yang benar-benar dipakai bisa diverifikasi.
+
 ### 5.2 Domain & TLS
 
 1. Tab **Domains → Add Domain**:
