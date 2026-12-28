@@ -111,7 +111,7 @@ export const TransactionsView: React.FC<TransactionsViewProps> = ({
       <Card className="p-4 space-y-3">
         <div className="flex flex-col md:flex-row md:items-center md:justify-between gap-3">
           {/* Tabs: All, Income, Expense, Transfer */}
-          <div className="flex bg-zinc-100 dark:bg-zinc-800 p-1 rounded-lg self-start">
+          <div className="flex max-w-full overflow-x-auto bg-zinc-100 dark:bg-zinc-800 p-1 rounded-lg self-start">
             {[
               { key: 'all', label: 'Semua' },
               { key: 'expense', label: 'Pengeluaran' },
@@ -125,7 +125,7 @@ export const TransactionsView: React.FC<TransactionsViewProps> = ({
                   setActiveTab(t.key as TransactionType | 'investment' | 'all');
                   setCurrentPage(1);
                 }}
-                className={`px-3 py-1.5 text-xs font-semibold rounded-md transition cursor-pointer ${
+                className={`px-3 py-1.5 text-xs font-semibold rounded-md transition cursor-pointer shrink-0 whitespace-nowrap ${
                   activeTab === t.key
                     ? 'bg-white dark:bg-zinc-900 text-zinc-950 dark:text-zinc-50 shadow-xs'
                     : 'text-zinc-500 hover:text-zinc-900 dark:hover:text-zinc-100'

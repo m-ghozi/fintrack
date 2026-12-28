@@ -17,6 +17,14 @@ import { EmptyState } from '@/src/components/shared/EmptyState';
 import { formatDate, formatCurrency } from '@/src/lib/utils';
 import { Plus, ArrowDownRight, ArrowUpLeft, Calendar, Coins, Edit2, Trash2, CheckCircle } from 'lucide-react';
 
+const getTodayDate = () => {
+  const now = new Date();
+  const year = now.getFullYear();
+  const month = String(now.getMonth() + 1).padStart(2, '0');
+  const day = String(now.getDate()).padStart(2, '0');
+  return `${year}-${month}-${day}`;
+};
+
 export const DebtsView: React.FC = () => {
   const [activeTab, setActiveTab] = useState<DebtType>('debt');
   const { data: debts, isLoading } = useDebts(activeTab);
@@ -35,7 +43,7 @@ export const DebtsView: React.FC = () => {
   // Form State
   const [personName, setPersonName] = useState('');
   const [totalAmount, setTotalAmount] = useState<number>(1000000);
-  const [dueDate, setDueDate] = useState('2026-10-20');
+  const [dueDate, setDueDate] = useState(getTodayDate());
   const [description, setDescription] = useState('');
 
   // Payment Form State
@@ -47,7 +55,7 @@ export const DebtsView: React.FC = () => {
     setSelectedDebt(null);
     setPersonName('');
     setTotalAmount(1000000);
-    setDueDate('2026-10-25');
+    setDueDate(getTodayDate());
     setDescription('');
     setModalOpen(true);
   };

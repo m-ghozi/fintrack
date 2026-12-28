@@ -75,9 +75,31 @@ export const BudgetsView: React.FC = () => {
 
   if (isLoading) return <LoadingState rows={4} />;
 
+  // Parent budgets already include spending from subcategory budgets, so the
+  // overall totals only count the top-most budget in each hierarchy branch.
+  const parentByCategoryId = new Map<string, string>();
+  for (const category of categories ?? []) {
+    if (category.parentId) parentByCategoryId.set(category.id, category.parentId);
+    for (const sub of category.subcategories ?? []) {
+      parentByCategoryId.set(sub.id, sub.parentId ?? category.id);
+    }
+  }
+  const budgetedCategoryIds = new Set((budgets ?? []).map((b) => b.categoryId));
+  const hasBudgetedAncestor = (categoryId: string) => {
+    const seen = new Set<string>([categoryId]);
+    let parentId = parentByCategoryId.get(categoryId);
+    while (parentId && !seen.has(parentId)) {
+      if (budgetedCategoryIds.has(parentId)) return true;
+      seen.add(parentId);
+      parentId = parentByCategoryId.get(parentId);
+    }
+    return false;
+  };
+  const topLevelBudgets = (budgets ?? []).filter((b) => !hasBudgetedAncestor(b.categoryId));
+
   // Total allocated vs total spent
-  const totalBudgeted = budgets?.reduce((sum, b) => sum + b.amount, 0) || 0;
-  const totalSpent = budgets?.reduce((sum, b) => sum + b.spent, 0) || 0;
+  const totalBudgeted = topLevelBudgets.reduce((sum, b) => sum + b.amount, 0);
+  const totalSpent = topLevelBudgets.reduce((sum, b) => sum + b.spent, 0);
   const overallPercentage = totalBudgeted > 0 ? Math.round((totalSpent / totalBudgeted) * 100) : 0;
 
   return (

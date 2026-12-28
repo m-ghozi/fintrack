@@ -56,6 +56,41 @@ export function formatCurrency(
   return `Rp ${formattedNum}`;
 }
 
+export type MoneyAmountType =
+  | 'income'
+  | 'expense'
+  | 'transfer'
+  | 'balance'
+  | 'neutral'
+  | 'investment_buy'
+  | 'investment_sell';
+
+/**
+ * Format an amount according to its semantic type:
+ * - income / investment_sell: positive sign (+)
+ * - expense / investment_buy: negative sign (-), even when given as a positive magnitude
+ * - neutral / balance / transfer: preserve the amount unchanged (no forced sign)
+ */
+export function formatMoneyByType(
+  amount: number | null | undefined,
+  type: MoneyAmountType = 'neutral',
+  options?: {
+    showSign?: boolean;
+    compact?: boolean;
+  }
+): string {
+  const value = amount === null || amount === undefined || isNaN(amount) ? 0 : amount;
+  const isOutflow = type === 'expense' || type === 'investment_buy';
+  const isInflow = type === 'income' || type === 'investment_sell';
+  const signedAmount = isOutflow ? -Math.abs(value) : value;
+  const showSign = Boolean(options?.showSign) || isInflow || isOutflow;
+
+  return formatCurrency(signedAmount, {
+    showSign,
+    compact: options?.compact,
+  });
+}
+
 /**
  * Format a unit price (NAV, gold price per gram) with up to 4 decimals.
  * Unlike formatCurrency, this keeps fractional rupiah precision.

@@ -61,6 +61,14 @@ export default defineConfig(() => {
     server: {
       // `as const` keeps the literal `true` (vite's type is `true | string[]`).
       allowedHosts: true as const,
+      // Proxy API requests to the local NestJS backend so the app works from
+      // other origins (e.g. a phone over Tailscale) without CORS issues.
+      proxy: {
+        '/api': {
+          target: 'http://localhost:3001',
+          changeOrigin: true,
+        },
+      },
       // HMR is disabled in AI Studio via DISABLE_HMR env var.
       // Do not modify—file watching is disabled to prevent flickering during agent edits.
       hmr: process.env.DISABLE_HMR !== 'true',

@@ -1,10 +1,10 @@
 import React from 'react';
-import { formatCurrency, cn } from '@/src/lib/utils';
+import { formatMoneyByType, cn, type MoneyAmountType } from '@/src/lib/utils';
 import { useBalancePrivacy } from '@/src/lib/privacy';
 
 export interface MoneyDisplayProps {
   amount: number | null | undefined;
-  type?: 'income' | 'expense' | 'transfer' | 'balance' | 'neutral' | 'investment_buy' | 'investment_sell';
+  type?: MoneyAmountType;
   compact?: boolean;
   showSign?: boolean;
   className?: string;
@@ -35,8 +35,6 @@ export const MoneyDisplay: React.FC<MoneyDisplayProps> = ({
     );
   }
 
-  const effectiveShowSign = showSign || type === 'income' || type === 'expense';
-
   const typeStyles = {
     balance: 'text-zinc-950 dark:text-zinc-50 font-bold',
     income: 'text-emerald-600 dark:text-emerald-400 font-semibold',
@@ -47,8 +45,8 @@ export const MoneyDisplay: React.FC<MoneyDisplayProps> = ({
     neutral: 'text-zinc-800 dark:text-zinc-200 font-medium',
   };
 
-  const formatted = formatCurrency(amount, {
-    showSign: effectiveShowSign,
+  const formatted = formatMoneyByType(amount, type, {
+    showSign,
     compact,
   });
 

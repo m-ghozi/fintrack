@@ -10,7 +10,7 @@ import { Button } from '@/src/components/ui/button';
 import { MoneyDisplay } from '@/src/components/shared/MoneyDisplay';
 import { LoadingState } from '@/src/components/shared/LoadingState';
 import { ErrorState } from '@/src/components/shared/ErrorState';
-import { formatDate } from '@/src/lib/utils';
+import { formatDate, formatPeriodLabel, getCurrentPeriod } from '@/src/lib/utils';
 import {
   Wallet,
   TrendingUp,
@@ -43,6 +43,7 @@ export const DashboardView: React.FC<{
   const { data, isLoading, error, refetch } = useDashboard(chartFilter);
   const { data: user } = useCurrentUser();
   const { navigate } = useRouter();
+  const currentMonthLabel = formatPeriodLabel(getCurrentPeriod());
 
   if (isLoading) return <LoadingState rows={6} />;
   if (error || !data) return <ErrorState message="Gagal memuat data dashboard" onRetry={() => refetch()} />;
@@ -82,14 +83,14 @@ export const DashboardView: React.FC<{
           title="Pemasukan"
           amount={data.totalIncome}
           type="income"
-          subtitle="Bulan Oktober 2026"
+          subtitle={`Bulan ${currentMonthLabel}`}
           icon={<TrendingUp className="h-4 w-4" />}
         />
         <StatCard
           title="Pengeluaran"
           amount={data.totalExpense}
           type="expense"
-          subtitle="Bulan Oktober 2026"
+          subtitle={`Bulan ${currentMonthLabel}`}
           icon={<TrendingDown className="h-4 w-4" />}
         />
         <StatCard

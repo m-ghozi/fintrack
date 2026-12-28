@@ -4,6 +4,7 @@ import { AccountsService } from '../accounts/accounts.service';
 import { RecurringService, nextOccurrence } from '../recurring/recurring.service';
 import { InvestmentsService } from '../investments/investments.service';
 import { CacheService } from '../common/cache/cache.service';
+import { rollUpCategorySpending } from '../common/category-hierarchy';
 
 const MONTH_NAMES = ['Jan', 'Feb', 'Mar', 'Apr', 'Mei', 'Jun', 'Jul', 'Agu', 'Sep', 'Okt', 'Nov', 'Des'];
 
@@ -117,7 +118,7 @@ export class DashboardService {
       // Serves both the expense breakdown and the budget rows (no per-relation query).
       this.prisma.db.category.findMany({
         where: { userId },
-        select: { id: true, name: true, icon: true, color: true },
+        select: { id: true, name: true, icon: true, color: true, parentId: true },
       }),
       this.prisma.db.budget.findMany({ where: { userId, period: monthKey }, take: 4 }),
       this.prisma.db.savingGoal.findMany({ where: { userId }, orderBy: { createdAt: 'asc' }, take: 2 }),
@@ -196,11 +197,13 @@ export class DashboardService {
     const accountNameById = new Map(accounts.map((a) => [a.id, a.name]));
 
     // Expense by category this month
-    const spentByCategory = new Map(
+    const directSpentByCategory = new Map(
       expenseRows.map((r) => [r.categoryId as string, r._sum.amount ?? 0]),
     );
-    const totalCatExpense = [...spentByCategory.values()].reduce((s, v) => s + v, 0) || 1;
-    const expenseByCategory = [...spentByCategory.entries()]
+    // Budget rows include spending from descendant categories.
+    const spentByBudgetCategory = rollUpCategorySpending(directSpentByCategory, categories);
+    const totalCatExpense = [...directSpentByCategory.values()].reduce((s, v) => s + v, 0) || 1;
+    const expenseByCategory = [...directSpentByCategory.entries()]
       .map(([categoryId, amount]) => {
         const category = categoryById.get(categoryId);
         return {
@@ -218,7 +221,7 @@ export class DashboardService {
       .map((b) => {
         const category = categoryById.get(b.categoryId);
         if (!category) return null; // category deleted — skip rather than render a broken row
-        const spent = spentByCategory.get(b.categoryId) ?? 0;
+        const spent = spentByBudgetCategory.get(b.categoryId) ?? 0;
         return {
           id: b.id,
           categoryId: b.categoryId,
