@@ -1,5 +1,6 @@
 import { Injectable, NotFoundException, ConflictException } from '@nestjs/common';
 import { PrismaService } from '../prisma/prisma.service';
+import { rollUpCategorySpending } from '../common/category-hierarchy';
 import { CreateBudgetDto, UpdateBudgetDto } from './dto/budget.dto';
 
 function periodRange(period: string): { start: Date; end: Date } {
@@ -15,27 +16,33 @@ export class BudgetsService {
 
   async findAll(userId: string, period: string) {
     const { start, end } = periodRange(period);
-    const budgets = await this.prisma.db.budget.findMany({
-      where: { userId, period },
-      orderBy: { createdAt: 'asc' },
-      include: { category: { select: { name: true, icon: true, color: true } } },
-    });
-
-    // Aggregate actual expense per category for the period in one query.
-    const expenses = await this.prisma.db.transaction.groupBy({
-      by: ['categoryId'],
-      where: {
-        userId,
-        type: 'expense',
-        status: 'completed',
-        categoryId: { not: null },
-        date: { gte: start, lt: end },
-      },
-      _sum: { amount: true },
-    });
-    const spentByCategory = new Map(
+    const [budgets, expenses, categories] = await Promise.all([
+      this.prisma.db.budget.findMany({
+        where: { userId, period },
+        orderBy: { createdAt: 'asc' },
+        include: { category: { select: { name: true, icon: true, color: true } } },
+      }),
+      // Aggregate actual expense per category for the period in one query.
+      this.prisma.db.transaction.groupBy({
+        by: ['categoryId'],
+        where: {
+          userId,
+          type: 'expense',
+          status: 'completed',
+          categoryId: { not: null },
+          date: { gte: start, lt: end },
+        },
+        _sum: { amount: true },
+      }),
+      this.prisma.db.category.findMany({
+        where: { userId },
+        select: { id: true, parentId: true },
+      }),
+    ]);
+    const directSpentByCategory = new Map(
       expenses.map((e) => [e.categoryId as string, e._sum.amount ?? 0]),
     );
+    const spentByCategory = rollUpCategorySpending(directSpentByCategory, categories);
 
     return budgets.map((b) => {
       const spent = spentByCategory.get(b.categoryId) ?? 0;
