@@ -1,25 +1,125 @@
 -- ============================================================================
--- FinTrack — RLS hardening (jalankan sekali di Supabase SQL Editor)
+-- FinTrack — bootstrap dan hardening RLS untuk tabel utama
 -- ============================================================================
 --
--- Prasyarat: script RLS dasar sudah dijalankan (schema private, policy
--- *_own, grant untuk fintrack_app).
---
--- File ini TIDAK dijalankan oleh `prisma migrate`; ini script operasional
--- seperti script RLS dasar. Aman dijalankan ulang (idempoten).
---
--- Isi:
---   A. Cabut default privileges Supabase agar tabel baru tidak otomatis
---      terbuka untuk anon/authenticated.
---   B. Perkuat policy INSERT/UPDATE supaya kolom referensi (accountId,
---      categoryId, dst.) tidak bisa menunjuk data milik user lain.
---   C. (Opsional, dikomentari) FORCE ROW LEVEL SECURITY — baca peringatannya.
---
--- Catatan: jalankan sebagai role `postgres`. `ALTER DEFAULT PRIVILEGES FOR
--- ROLE postgres` butuh keanggotaan/superuser.
+-- Jalankan setelah prisma migrate deploy sebagai role pemilik tabel (postgres).
+-- Jika fintrack_app belum ada, role ini dibuat tanpa kata sandi. Siapkan kata
+-- sandinya secara terpisah sebelum mengisi APP_DATABASE_URL.
+-- Aman dijalankan ulang. Lanjutkan dengan 004_investments.sql dan verify.sql.
 -- ============================================================================
 
 BEGIN;
+
+DO $$
+BEGIN
+    IF NOT EXISTS (SELECT 1 FROM pg_roles WHERE rolname = 'fintrack_app') THEN
+        CREATE ROLE fintrack_app LOGIN;
+    END IF;
+
+    IF EXISTS (
+        SELECT 1 FROM pg_roles
+        WHERE rolname = 'fintrack_app'
+          AND (rolsuper OR rolbypassrls OR rolcreaterole)
+    ) THEN
+        RAISE EXCEPTION 'fintrack_app must be a restricted runtime role';
+    END IF;
+
+    EXECUTE format('GRANT CONNECT ON DATABASE %I TO fintrack_app', current_database());
+END $$;
+
+CREATE SCHEMA IF NOT EXISTS private;
+
+DO $$
+BEGIN
+    IF to_regprocedure('private.current_user_id()') IS NULL THEN
+        CREATE FUNCTION private.current_user_id()
+        RETURNS text
+        LANGUAGE sql
+        STABLE
+        SET search_path = pg_catalog
+        AS $function$
+            SELECT nullif(current_setting('app.user_id', true), '')
+        $function$;
+    END IF;
+END $$;
+
+GRANT USAGE ON SCHEMA public, private TO fintrack_app;
+REVOKE EXECUTE ON FUNCTION private.current_user_id() FROM PUBLIC;
+GRANT EXECUTE ON FUNCTION private.current_user_id() TO fintrack_app;
+
+DO $$
+DECLARE
+    model record;
+    operation text;
+    policy_name text;
+    owner_check text;
+    policy_check text;
+    api_role text;
+BEGIN
+    FOR model IN
+        SELECT * FROM (VALUES
+            ('User',                'user',         'id',     false),
+            ('Account',             'account',      'userId', false),
+            ('Category',            'category',     'userId', false),
+            ('Transaction',         'transaction',  'userId', true),
+            ('Budget',              'budget',       'userId', true),
+            ('SavingGoal',          'savinggoal',   'userId', false),
+            ('SavingsContribution', 'contribution', 'userId', true),
+            ('Debt',                'debt',         'userId', false),
+            ('DebtPayment',         'debtpayment',  'userId', true),
+            ('Recurring',           'recurring',    'userId', true),
+            ('_prisma_migrations',  NULL,           NULL,     false)
+        ) AS models(table_name, policy_prefix, owner_column, has_reference_checks)
+    LOOP
+        EXECUTE format('REVOKE ALL PRIVILEGES ON TABLE public.%I FROM PUBLIC', model.table_name);
+        FOREACH api_role IN ARRAY ARRAY['anon', 'authenticated'] LOOP
+            IF EXISTS (SELECT 1 FROM pg_roles WHERE rolname = api_role) THEN
+                EXECUTE format('REVOKE ALL PRIVILEGES ON TABLE public.%I FROM %I', model.table_name, api_role);
+            END IF;
+        END LOOP;
+
+        -- Prisma memakai tabel riwayat migrasi melalui koneksi pemilik tabel.
+        IF model.policy_prefix IS NULL THEN
+            EXECUTE 'REVOKE ALL PRIVILEGES ON TABLE public._prisma_migrations FROM fintrack_app';
+            CONTINUE;
+        END IF;
+
+        IF EXISTS (
+            SELECT 1 FROM pg_class
+            WHERE oid = format('public.%I', model.table_name)::regclass
+              AND pg_has_role('fintrack_app', pg_get_userbyid(relowner), 'MEMBER')
+        ) THEN
+            RAISE EXCEPTION 'fintrack_app must not own public.% or be a member of its owner role', model.table_name;
+        END IF;
+
+        EXECUTE format('ALTER TABLE public.%I ENABLE ROW LEVEL SECURITY', model.table_name);
+        EXECUTE format('GRANT SELECT, INSERT, UPDATE, DELETE ON TABLE public.%I TO fintrack_app', model.table_name);
+        owner_check := format('%I = (SELECT private.current_user_id())', model.owner_column);
+        FOREACH operation IN ARRAY ARRAY['SELECT', 'INSERT', 'UPDATE', 'DELETE'] LOOP
+            -- Policy penulisan untuk model dengan referensi dibuat di bagian B.
+            IF model.has_reference_checks AND operation IN ('INSERT', 'UPDATE') THEN
+                CONTINUE;
+            END IF;
+
+            policy_name := model.policy_prefix || '_' || lower(operation) || '_own';
+            IF EXISTS (
+                SELECT 1 FROM pg_policies p
+                WHERE p.schemaname = 'public' AND p.tablename = model.table_name
+                  AND p.policyname = policy_name
+            ) THEN
+                CONTINUE;
+            END IF;
+
+            policy_check := CASE operation
+                WHEN 'INSERT' THEN format('WITH CHECK (%s)', owner_check)
+                WHEN 'UPDATE' THEN format('USING (%s) WITH CHECK (%s)', owner_check, owner_check)
+                ELSE format('USING (%s)', owner_check)
+            END;
+            EXECUTE format('CREATE POLICY %I ON public.%I FOR %s TO fintrack_app %s',
+                           policy_name, model.table_name, operation, policy_check);
+        END LOOP;
+    END LOOP;
+END $$;
 
 -- ============================================================================
 -- A. DEFAULT PRIVILEGES
@@ -80,8 +180,9 @@ END $$;
 -- sendiri memicu "infinite recursion detected in policy".)
 
 -- Transaction: accountId, toAccountId, categoryId harus milik sendiri.
-ALTER POLICY transaction_insert_own ON public."Transaction"
-TO fintrack_app
+DROP POLICY IF EXISTS transaction_insert_own ON public."Transaction";
+CREATE POLICY transaction_insert_own ON public."Transaction"
+FOR INSERT TO fintrack_app
 WITH CHECK (
     "userId" = (SELECT private.current_user_id())
     AND EXISTS (
@@ -107,8 +208,10 @@ WITH CHECK (
     )
 );
 
-ALTER POLICY transaction_update_own ON public."Transaction"
-TO fintrack_app
+DROP POLICY IF EXISTS transaction_update_own ON public."Transaction";
+CREATE POLICY transaction_update_own ON public."Transaction"
+FOR UPDATE TO fintrack_app
+USING ("userId" = (SELECT private.current_user_id()))
 WITH CHECK (
     "userId" = (SELECT private.current_user_id())
     AND EXISTS (
@@ -135,8 +238,9 @@ WITH CHECK (
 );
 
 -- Budget: categoryId & accountId (opsional) harus milik sendiri.
-ALTER POLICY budget_insert_own ON public."Budget"
-TO fintrack_app
+DROP POLICY IF EXISTS budget_insert_own ON public."Budget";
+CREATE POLICY budget_insert_own ON public."Budget"
+FOR INSERT TO fintrack_app
 WITH CHECK (
     "userId" = (SELECT private.current_user_id())
     AND EXISTS (
@@ -154,8 +258,10 @@ WITH CHECK (
     )
 );
 
-ALTER POLICY budget_update_own ON public."Budget"
-TO fintrack_app
+DROP POLICY IF EXISTS budget_update_own ON public."Budget";
+CREATE POLICY budget_update_own ON public."Budget"
+FOR UPDATE TO fintrack_app
+USING ("userId" = (SELECT private.current_user_id()))
 WITH CHECK (
     "userId" = (SELECT private.current_user_id())
     AND EXISTS (
@@ -174,8 +280,9 @@ WITH CHECK (
 );
 
 -- SavingsContribution: savingGoalId wajib, accountId opsional.
-ALTER POLICY contribution_insert_own ON public."SavingsContribution"
-TO fintrack_app
+DROP POLICY IF EXISTS contribution_insert_own ON public."SavingsContribution";
+CREATE POLICY contribution_insert_own ON public."SavingsContribution"
+FOR INSERT TO fintrack_app
 WITH CHECK (
     "userId" = (SELECT private.current_user_id())
     AND EXISTS (
@@ -193,8 +300,10 @@ WITH CHECK (
     )
 );
 
-ALTER POLICY contribution_update_own ON public."SavingsContribution"
-TO fintrack_app
+DROP POLICY IF EXISTS contribution_update_own ON public."SavingsContribution";
+CREATE POLICY contribution_update_own ON public."SavingsContribution"
+FOR UPDATE TO fintrack_app
+USING ("userId" = (SELECT private.current_user_id()))
 WITH CHECK (
     "userId" = (SELECT private.current_user_id())
     AND EXISTS (
@@ -213,8 +322,9 @@ WITH CHECK (
 );
 
 -- DebtPayment: debtId wajib, accountId opsional.
-ALTER POLICY debtpayment_insert_own ON public."DebtPayment"
-TO fintrack_app
+DROP POLICY IF EXISTS debtpayment_insert_own ON public."DebtPayment";
+CREATE POLICY debtpayment_insert_own ON public."DebtPayment"
+FOR INSERT TO fintrack_app
 WITH CHECK (
     "userId" = (SELECT private.current_user_id())
     AND EXISTS (
@@ -232,8 +342,10 @@ WITH CHECK (
     )
 );
 
-ALTER POLICY debtpayment_update_own ON public."DebtPayment"
-TO fintrack_app
+DROP POLICY IF EXISTS debtpayment_update_own ON public."DebtPayment";
+CREATE POLICY debtpayment_update_own ON public."DebtPayment"
+FOR UPDATE TO fintrack_app
+USING ("userId" = (SELECT private.current_user_id()))
 WITH CHECK (
     "userId" = (SELECT private.current_user_id())
     AND EXISTS (
@@ -252,8 +364,9 @@ WITH CHECK (
 );
 
 -- Recurring: accountId wajib, categoryId opsional.
-ALTER POLICY recurring_insert_own ON public."Recurring"
-TO fintrack_app
+DROP POLICY IF EXISTS recurring_insert_own ON public."Recurring";
+CREATE POLICY recurring_insert_own ON public."Recurring"
+FOR INSERT TO fintrack_app
 WITH CHECK (
     "userId" = (SELECT private.current_user_id())
     AND EXISTS (
@@ -271,8 +384,10 @@ WITH CHECK (
     )
 );
 
-ALTER POLICY recurring_update_own ON public."Recurring"
-TO fintrack_app
+DROP POLICY IF EXISTS recurring_update_own ON public."Recurring";
+CREATE POLICY recurring_update_own ON public."Recurring"
+FOR UPDATE TO fintrack_app
+USING ("userId" = (SELECT private.current_user_id()))
 WITH CHECK (
     "userId" = (SELECT private.current_user_id())
     AND EXISTS (

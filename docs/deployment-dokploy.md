@@ -64,9 +64,9 @@ Nilai contoh yang dipakai di dokumen ini:
 
 ### Opsi A — tetap Supabase (disarankan)
 
-RLS, role `fintrack_app`, dan policy di `backend/prisma/rls/` sudah dirancang
-untuk Supabase. Tidak ada pekerjaan database baru; cukup pastikan environment
-production memakai kredensial yang benar.
+Untuk database Supabase baru, terapkan migrasi dan skrip RLS sesuai
+[langkah migrasi](#44-migrasi-database). Untuk database yang sudah disiapkan,
+periksa kembali policy dan kredensial yang dipakai environment production.
 
 Lewat Supabase pooler, **username wajib membawa project ref**:
 
@@ -78,17 +78,10 @@ Gunakan port `5432` (session mode) untuk backend long-running seperti ini.
 
 ### Opsi B — PostgreSQL milik Dokploy
 
-Bisa, tetapi butuh langkah tambahan:
-
-1. Buat database di Dokploy, catat host/port/internal hostname.
-2. Buat role aplikasi terbatas, mis. `fintrack_app`, lalu beri grant seperti di
-   `backend/prisma/rls/002_hardening.sql`.
-3. Jalankan `002_hardening.sql` → `004_investments.sql` → `verify.sql`.
-4. `AUTH_DATABASE_URL` memakai role owner/privileged, `APP_DATABASE_URL` memakai
-   `fintrack_app`, dan keduanya **wajib berbeda** (backend menolak boot jika sama).
-
-Jika tidak ada alasan khusus, tetap di Supabase agar tidak perlu menyusun ulang
-RLS dan default privileges.
+1. Buat database di Dokploy dan catat host serta port internal.
+2. Terapkan migrasi dan skrip RLS sesuai [langkah migrasi](#44-migrasi-database).
+3. Atur kredensial `fintrack_app` untuk `APP_DATABASE_URL`. Gunakan role
+   pemilik tabel untuk `AUTH_DATABASE_URL` dan `DATABASE_URL`.
 
 ---
 
@@ -148,37 +141,38 @@ Catatan penting:
 
 ### 4.4 Migrasi database
 
-Deployment pertama **harus** menjalankan migrasi sebelum API melayani request.
-Pilih salah satu:
+Pada deployment pertama, selesaikan migrasi dan pemasangan RLS sebelum API
+melayani request.
 
-**A. Manual dari mesin lokal / CI (disarankan untuk produksi)**
+**Deployment pertama dari mesin lokal / CI**
 
 ```bash
 DATABASE_URL='postgresql://postgres.<ref>:<password>@...:5432/postgres' \
   npx prisma migrate deploy --schema backend/prisma/schema.prisma
 ```
 
-Lalu deploy aplikasi API di Dokploy. Untuk rilis berikutnya, jalankan lagi
-sebelum deploy.
-
-**B. Otomatis saat container start (satu instance)**
-
-Di Dokploy, override command aplikasi API menjadi:
-
-```sh
-./node_modules/.bin/prisma migrate deploy --schema backend/prisma/schema.prisma && node backend/dist/main.js
-```
-
-Aman untuk satu replika, tetapi jangan dipakai saat scale-out tanpa koordinasi.
-
-Setelah migrasi, jalankan skrip RLS di Supabase SQL Editor (sekali saja, idempoten):
+Setelah migrasi, jalankan skrip berikut sebagai pemilik tabel lewat `psql`
+atau Supabase SQL Editor, dalam urutan ini.
 
 ```
 002_hardening.sql → 004_investments.sql → verify.sql
 ```
 
-`verify.sql` harus menunjukkan role `fintrack_app`, RLS aktif, dan tidak ada
-grant liar ke `anon`/`authenticated`.
+Periksa hasil nomor 3 dan 4 di `verify.sql`. Keduanya harus kosong. Jika role
+`fintrack_app` baru dibuat, atur kata sandinya dan isi `APP_DATABASE_URL`
+sesuai [panduan RLS](../backend/prisma/rls/README.md). Setelah itu, deploy API.
+
+**Migrasi otomatis untuk rilis berikutnya (satu instance)**
+
+Setelah RLS dasar terpasang, Dokploy dapat menjalankan migrasi Prisma saat
+container API start dengan command berikut.
+
+```sh
+./node_modules/.bin/prisma migrate deploy --schema backend/prisma/schema.prisma && node backend/dist/main.js
+```
+
+Untuk rilis dengan skrip RLS baru, terapkan skrip tersebut sebelum menjalankan
+API. Koordinasikan migrasi saat deploy dengan beberapa replika.
 
 ### 4.5 Verifikasi API
 

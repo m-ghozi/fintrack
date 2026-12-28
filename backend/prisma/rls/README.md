@@ -1,22 +1,37 @@
 # SQL operasional RLS
 
-Script di folder ini **tidak** dijalankan oleh `prisma migrate`. Prisma tidak
-memodelkan RLS, policy, maupun constraint yang dibuat manual, sehingga semuanya
-dijalankan sekali lewat Supabase SQL Editor dengan role `postgres`.
+Setelah `prisma migrate deploy` selesai, jalankan skrip berikut sebagai role
+pemilik tabel (`postgres`), sebelum API menerima request. Gunakan Supabase
+SQL Editor atau `psql` untuk PostgreSQL biasa.
 
-Prasyarat: script RLS dasar (schema `private`, fungsi
-`private.current_user_id()`, policy `*_own`, grant untuk `fintrack_app`) sudah
-dijalankan.
-
-| Urutan | File | Sifat |
+| Urutan | File | Fungsi |
 | --- | --- | --- |
-| 1 | `002_hardening.sql` | Idempoten, aman diulang. |
-| 2 | `verify.sql` | Read-only, tidak mengubah apa pun. |
-| 3 (opsional) | `003_composite_fk_optional.sql` | Baca peringatan di header file. |
-| 4 | `004_investments.sql` | Idempoten, aman diulang. Grant + policy tabel investasi. |
+| 1 | `002_hardening.sql` | Siapkan role, helper, grant, dan policy RLS untuk tabel utama. |
+| 2 | `004_investments.sql` | Pasang grant dan policy RLS untuk tabel investasi. |
+| 3 | `verify.sql` | Periksa konfigurasi dan data tanpa mengubahnya. |
+| Opsional | `003_composite_fk_optional.sql` | Baca peringatan di header file. |
+
+```sh
+psql "$OWNER_DATABASE_URL" -X -v ON_ERROR_STOP=1 \
+  -f backend/prisma/rls/002_hardening.sql \
+  -f backend/prisma/rls/004_investments.sql \
+  -f backend/prisma/rls/verify.sql
+```
+
+Gunakan URL PostgreSQL biasa untuk `psql`, tanpa parameter khusus Prisma
+seperti `schema`. Kedua skrip pemasangan aman dijalankan ulang. Untuk role baru,
+atur kata sandi `fintrack_app` lewat perintah interaktif
+`\password fintrack_app` di `psql`, lalu simpan kredensial di
+`APP_DATABASE_URL`. Gunakan koneksi pemilik tabel untuk `AUTH_DATABASE_URL`.
+Periksa hasil nomor 3 dan 4 di `verify.sql`. Keduanya harus kosong.
 
 ## 002_hardening.sql
 
+- Membuat `fintrack_app` dan `private.current_user_id()` jika belum tersedia.
+- Memberi akses CRUD ke role aplikasi pada tabel utama, mengaktifkan RLS,
+  dan memasang policy dengan konteks `app.user_id`.
+- Mencabut grant tabel Fintrack dari `PUBLIC`, `anon`, dan `authenticated`
+  bila role tersebut tersedia.
 - **Default privileges**: mencabut grant otomatis Supabase ke `anon` dan
   `authenticated` untuk tabel/sequence/function baru di schema `public`.
 - **Policy hardening**: menambahkan `EXISTS` pada `WITH CHECK` policy

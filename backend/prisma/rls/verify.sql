@@ -17,6 +17,15 @@ SELECT current_user AS current_role,
          WHERE rolname = current_user) AS bypasses_rls;
 
 
+-- Role runtime harus LOGIN, tanpa SUPERUSER/BYPASSRLS, dan bukan pemilik tabel.
+SELECT r.rolname AS app_role, r.rolcanlogin, r.rolsuper, r.rolbypassrls,
+       (SELECT count(*) FROM pg_tables t
+        WHERE t.schemaname = 'public'
+          AND pg_has_role(r.rolname, t.tableowner, 'MEMBER')) AS owned_or_inherited_tables
+FROM pg_roles r
+WHERE r.rolname = 'fintrack_app';
+
+
 -- 2. Status RLS per tabel: harus enabled, forced opsional.
 SELECT c.relname                                    AS table_name,
        c.relrowsecurity                             AS rls_enabled,
@@ -134,7 +143,17 @@ UNION ALL
 SELECT 'Category.parentId', count(*)
 FROM public."Category" child
 JOIN public."Category" parent ON parent.id = child."parentId"
-WHERE parent."userId" <> child."userId";
+WHERE parent."userId" <> child."userId"
+UNION ALL
+SELECT 'InvestmentTransaction.holdingId', count(*)
+FROM public."InvestmentTransaction" t
+JOIN public."InvestmentHolding" h ON h.id = t."holdingId"
+WHERE t."userId" <> h."userId"
+UNION ALL
+SELECT 'InvestmentValuation.holdingId', count(*)
+FROM public."InvestmentValuation" v
+JOIN public."InvestmentHolding" h ON h.id = v."holdingId"
+WHERE v."userId" <> h."userId";
 
 
 -- 8. Simulasi perilaku RLS (uncomment untuk mencoba; ganti <USER_ID>).
