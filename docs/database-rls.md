@@ -51,13 +51,15 @@ konteks user.
 
 ## Berkas SQL operasional
 
-Script di `backend/prisma/rls/` dijalankan manual di Supabase SQL Editor, **bukan**
-oleh `prisma migrate` (Prisma tidak memodelkan RLS/policy, jadi constraint yang
-dibuat manual akan terdeteksi sebagai drift).
+Setelah `prisma migrate deploy`, jalankan skrip di `backend/prisma/rls/` sebagai
+pemilik tabel melalui `psql` atau Supabase SQL Editor. Prisma mengelola skema
+tabel, sedangkan skrip ini memasang role dan policy. Untuk database baru, atur
+kata sandi `fintrack_app` sebelum mengisi `APP_DATABASE_URL`.
+Lihat [langkah pemasangan](../backend/prisma/rls/README.md).
 
 | File | Isi |
 | --- | --- |
-| `002_hardening.sql` | Cabut default privileges `anon`/`authenticated` dan perketat `WITH CHECK` policy agar referensi tidak bisa menunjuk data user lain. Idempoten. |
+| `002_hardening.sql` | Siapkan role dan helper RLS, aktifkan policy tabel utama, cabut grant browser, serta perketat `WITH CHECK` untuk referensi antar tabel. Idempoten. |
 | `003_composite_fk_optional.sql` | Opsional: composite FK `(id, "userId")` sebagai jaminan di level database. Baca header dulu — berdampak pada `prisma migrate dev`. |
 | `004_investments.sql` | Grant + policy RLS untuk `InvestmentHolding`, `InvestmentTransaction`, dan `InvestmentValuation`. Idempoten. |
 | `verify.sql` | Query read-only: role aktif, status RLS, grant, policy, dan referensi lintas user. |
@@ -107,15 +109,14 @@ Cek role yang benar-benar dipakai backend — log saat start:
 [AuthPrismaService] Auth connection role: postgres
 ```
 
-Simulasi policy:
+Untuk simulasi policy, buka koneksi `psql` sebagai `fintrack_app`.
 
 ```sql
 BEGIN;
-  SET LOCAL ROLE fintrack_app;
   SELECT set_config('app.user_id', '<id-user>', true);
   SELECT count(*) FROM "Transaction";                                  -- hanya milik user itu
   SELECT count(*) FROM "Transaction" WHERE "userId" <> '<id-user>';    -- 0
-COMMIT;
+ROLLBACK;
 ```
 
 ## Catatan performa
